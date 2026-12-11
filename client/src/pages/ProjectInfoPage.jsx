@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, RefreshCw, Activity } from 'lucide-react';
-import api from '../services/api';
+import api, { API_ORIGIN } from '../services/api';
 
 const PILLARS = [
   {
@@ -61,25 +61,14 @@ export default function ProjectInfoPage() {
 
   const fetchHealth = async () => {
     const start = Date.now();
-    const activeBase = api.defaults.baseURL.replace(/\/api\/v1\/?$/, '');
     try {
-      const res = await api.get('/health', { baseURL: activeBase, timeout: 4000 });
+      const res = await api.get('/health', { baseURL: API_ORIGIN, timeout: 4000 });
       setLatency(Date.now() - start);
       setHealthData(res.data);
       setHealthError(false);
     } catch {
-      try {
-        const fallbackRes = await api.get('/health', {
-          baseURL: 'https://nexus-api-ullk.onrender.com',
-          timeout: 4000
-        });
-        setLatency(Date.now() - start);
-        setHealthData(fallbackRes.data);
-        setHealthError(false);
-      } catch {
-        setHealthError(true);
-        setHealthData(null);
-      }
+      setHealthError(true);
+      setHealthData(null);
     } finally {
       setLoadingHealth(false);
     }
@@ -105,7 +94,7 @@ export default function ProjectInfoPage() {
             </p>
           </div>
           <a
-            href="https://nexus-api-ullk.onrender.com/api/v1/docs"
+            href={`${API_ORIGIN}/api/v1/docs`}
             target="_blank"
             rel="noreferrer"
             className="zi-btn zi-btn-secondary"

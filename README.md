@@ -1,8 +1,8 @@
 # ZoomIn — Full-Stack MERN AI Career Platform
 
-[![Live Application](https://img.shields.io/badge/Live_App-nexus--web.onrender.com-success?logo=render&logoColor=white)](https://nexus-web-lzfk.onrender.com)
-[![Swagger UI](https://img.shields.io/badge/Swagger_UI-Live_Interactive_Docs-blue?logo=swagger&logoColor=white)](https://nexus-api-ullk.onrender.com/api/v1/docs)
-[![CI Pipeline](https://github.com/ziad7000/nexus/actions/workflows/ci.yml/badge.svg)](https://github.com/ziad7000/nexus/actions/workflows/ci.yml)
+[![Live Application](https://img.shields.io/badge/Live_App-zoomin--web.onrender.com-success?logo=render&logoColor=white)](https://zoomin-web.onrender.com)
+[![Swagger UI](https://img.shields.io/badge/Swagger_UI-Live_Interactive_Docs-blue?logo=swagger&logoColor=white)](https://zoomin-api.onrender.com/api/v1/docs)
+[![CI Pipeline](https://github.com/ziad7000/zoom-in/actions/workflows/ci.yml/badge.svg)](https://github.com/ziad7000/zoom-in/actions/workflows/ci.yml)
 [![Stack](https://img.shields.io/badge/Stack-MERN-F05A28?logo=mongodb&logoColor=white)](https://www.mongodb.com/mern-stack)
 [![AI](https://img.shields.io/badge/AI-Hugging_Face-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/)
 [![Node.js](https://img.shields.io/badge/Node.js-22_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -18,9 +18,9 @@ Built for high concurrency and cloud-native reliability, ZoomIn implements **ato
 ---
 
 ## Live Deployments & Quick Links
-- **Live Web Application:** [https://nexus-web-lzfk.onrender.com](https://nexus-web-lzfk.onrender.com)
-- **Interactive Swagger UI (Cloud):** [https://nexus-api-ullk.onrender.com/api/v1/docs](https://nexus-api-ullk.onrender.com/api/v1/docs)
-- **Live Cloud Health Telemetry:** [https://nexus-api-ullk.onrender.com/health](https://nexus-api-ullk.onrender.com/health)
+- **Live Web Application:** [https://zoomin-web.onrender.com](https://zoomin-web.onrender.com)
+- **Interactive Swagger UI (Cloud):** [https://zoomin-api.onrender.com/api/v1/docs](https://zoomin-api.onrender.com/api/v1/docs)
+- **Live Cloud Health Telemetry:** [https://zoomin-api.onrender.com/health](https://zoomin-api.onrender.com/health)
 - **Architecture Decision Records:** [docs/DECISIONS.md](docs/DECISIONS.md)
 - **REST Client Collection:** [requests/](requests/)
 
@@ -94,8 +94,6 @@ flowchart TD
 - **Multi-Stage Dockerfiles:** Built on `node:22-alpine` and `nginx:1.27-alpine` with minimal attack surface, dropping root privileges to execute as unprivileged `USER node`.
 - **One-Command Orchestration:** `docker compose up --build` launches MongoDB with healthchecks, the hardened API, and the production frontend web server.
 - **GitHub Actions CI:** Complete automation pipeline running full builds, database migrations, unit tests, and the multi-threaded race condition proof test against a live MongoDB container.
-- **One-Command Orchestration:** `docker compose up --build` launches MongoDB with healthcheck, the hardened API, and the optimized frontend web server.
-- **GitHub Actions CI:** Complete automation pipeline running full builds, database migrations, unit tests, and the multi-threaded race condition proof test against a real MongoDB service container.
 
 ---
 
@@ -106,8 +104,8 @@ Prerequisite: Docker & Docker Compose installed.
 
 ```bash
 # Clone the repository
-git clone https://github.com/ziad7000/nexus.git
-cd nexus
+git clone https://github.com/ziad7000/zoom-in.git
+cd zoom-in
 
 # Copy environment template
 cp .env.example .env
@@ -172,8 +170,8 @@ The repository includes a battle-tested [`render.yaml`](render.yaml) blueprint:
 1. Connect your GitHub repository to [Render](https://render.com).
 2. Select **Blueprints** -> New Blueprint Instance.
 3. Render automatically provisions:
-   - `nexus-api`: Web service running on Node 22, executing migrations before launch with a continuous `/health` check.
-   - `nexus-web`: High-performance static web server with client-side SPA routing rewrites and automatic backend URL binding.
+   - `zoomin-api`: Web service running on Node 22, executing migrations before launch with a continuous `/health` check.
+   - `zoomin-web`: High-performance static web server with client-side SPA routing rewrites and automatic backend URL binding.
 
 ---
 

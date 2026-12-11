@@ -3,7 +3,7 @@ services:
   # Backend Web Service (Node.js / Express API)
   # ==========================================
   - type: web
-    name: nexus-api
+    name: zoomin-api
     runtime: node
     plan: free
     region: oregon
@@ -28,14 +28,14 @@ services:
       - key: CLIENT_URL
         fromService:
           type: web
-          name: nexus-web
+          name: zoomin-web
           property: host
 
   # ==========================================
   # Frontend Static Site (React 19 / Vite SPA)
   # ==========================================
   - type: web
-    name: nexus-web
+    name: zoomin-web
     runtime: static
     rootDir: client
     buildCommand: npm ci && npm run build
@@ -47,4 +47,7 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://nexus-api-ullk.onrender.com/api/v1
+        fromService:
+          type: web
+          name: zoomin-api
+          property: host

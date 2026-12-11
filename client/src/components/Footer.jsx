@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import ZoomInLogo from './ZoomInLogo';
+import { API_ORIGIN } from '../services/api';
 
 const Footer = () => {
   return (
@@ -41,7 +42,7 @@ const Footer = () => {
               </li>
               <li>
                 <a
-                  href="https://nexus-api-ullk.onrender.com/api/v1/docs"
+                  href={`${API_ORIGIN}/api/v1/docs`}
                   target="_blank"
                   rel="noreferrer"
                   className="zi-footer-link"
@@ -52,7 +53,7 @@ const Footer = () => {
               </li>
               <li>
                 <a
-                  href="https://nexus-api-ullk.onrender.com/health"
+                  href={`${API_ORIGIN}/health`}
                   target="_blank"
                   rel="noreferrer"
                   className="zi-footer-link"
@@ -63,7 +64,7 @@ const Footer = () => {
               </li>
               <li>
                 <a
-                  href="https://github.com/ziad7000/nexus"
+                  href="https://github.com/ziad7000/zoom-in"
                   target="_blank"
                   rel="noreferrer"
                   className="zi-footer-link"

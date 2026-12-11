@@ -1,23 +1,28 @@
 import axios from 'axios';
 
-// Ensure baseURL always resolves with a valid absolute HTTP/HTTPS protocol
+// Ensure baseURL always resolves with a valid absolute HTTP/HTTPS protocol and /api/v1 path
 const resolveBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_URL;
   if (envUrl) {
-    if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) {
-      return envUrl;
-    }
-    return `https://${envUrl}`;
+    const withProtocol =
+      envUrl.startsWith('http://') || envUrl.startsWith('https://')
+        ? envUrl
+        : `https://${envUrl}`;
+    const trimmed = withProtocol.replace(/\/+$/, '');
+    return trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/api/v1`;
   }
   // Fallback depending on host environment
   if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
-    return 'https://nexus-api-ullk.onrender.com/api/v1';
+    return 'https://zoomin-api.onrender.com/api/v1';
   }
   return 'http://localhost:5000/api/v1';
 };
 
+export const API_BASE_URL = resolveBaseUrl();
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+
 const api = axios.create({
-  baseURL: resolveBaseUrl(),
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json'
   }
