@@ -1,9 +1,12 @@
 import axios from 'axios';
 
-// Ensure baseURL always resolves with a valid absolute HTTP/HTTPS protocol and /api/v1 path
+// Resolve API base URL: explicit VITE_API_URL override -> same-origin /api/v1 on Vercel/prod -> localhost in dev
 const resolveBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_URL;
   if (envUrl) {
+    if (envUrl.startsWith('/')) {
+      return envUrl.replace(/\/+$/, '');
+    }
     const withProtocol =
       envUrl.startsWith('http://') || envUrl.startsWith('https://')
         ? envUrl
@@ -11,15 +14,22 @@ const resolveBaseUrl = () => {
     const trimmed = withProtocol.replace(/\/+$/, '');
     return trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/api/v1`;
   }
-  // Fallback depending on host environment
-  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
-    return 'https://zoomin-api.onrender.com/api/v1';
+  if (
+    typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1'
+  ) {
+    return '/api/v1';
   }
   return 'http://localhost:5000/api/v1';
 };
 
 export const API_BASE_URL = resolveBaseUrl();
-export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+export const API_ORIGIN = API_BASE_URL.startsWith('http')
+  ? API_BASE_URL.replace(/\/api\/v1\/?$/, '')
+  : typeof window !== 'undefined'
+    ? window.location.origin
+    : '';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

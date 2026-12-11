@@ -17,6 +17,9 @@ const applicationRoutes = require('./routes/applicationRoutes');
 
 const app = express();
 
+// Trust Vercel / reverse-proxy headers for accurate client IP rate limiting
+app.set('trust proxy', 1);
+
 // Security Headers
 app.use(
   helmet({
@@ -31,8 +34,9 @@ app.use(
       // Allow requests with no origin (mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
       if (
-        origin.endsWith('.onrender.com') ||
+        origin.endsWith('.vercel.app') ||
         origin.includes('localhost') ||
+        origin.includes('127.0.0.1') ||
         (process.env.CLIENT_URL && origin.includes(process.env.CLIENT_URL))
       ) {
         return callback(null, true);
@@ -69,7 +73,16 @@ if (fs.existsSync(openapiPath)) {
     const swaggerUi = require('swagger-ui-express');
     const YAML = require('yamljs');
     const swaggerDocument = YAML.load(openapiPath);
-    app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+    const swaggerOptions = process.env.VERCEL
+      ? {
+          customCssUrl: 'https://unpkg.com/swagger-ui-dist@5/swagger-ui.css',
+          customJs: [
+            'https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js',
+            'https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js'
+          ]
+        }
+      : undefined;
+    app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
   } catch (err) {
     console.warn('[Swagger] Documentation could not be initialized:', err.message);
   }

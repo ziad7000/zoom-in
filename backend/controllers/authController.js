@@ -148,8 +148,11 @@ exports.forgotPassword = async (req, res) => {
     
     await user.save();
 
-    // Create reset URL
-    const resetUrl = `http://localhost:5173/reset-password/${resetToken}`;
+    // Create reset URL using active deployment origin
+    const clientOrigin =
+      process.env.CLIENT_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:5173');
+    const resetUrl = `${clientOrigin.replace(/\/+$/, '')}/reset-password/${resetToken}`;
     
     // For now, just log the URL (email will be implemented later)
     const transporter = nodemailer.createTransport({

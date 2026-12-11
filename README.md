@@ -1,7 +1,7 @@
 # ZoomIn — Full-Stack MERN AI Career Platform
 
-[![Live Application](https://img.shields.io/badge/Live_App-zoomin--web.onrender.com-success?logo=render&logoColor=white)](https://zoomin-web.onrender.com)
-[![Swagger UI](https://img.shields.io/badge/Swagger_UI-Live_Interactive_Docs-blue?logo=swagger&logoColor=white)](https://zoomin-api.onrender.com/api/v1/docs)
+[![Live Application](https://img.shields.io/badge/Live_App-Vercel-000000?logo=vercel&logoColor=white)](https://zoom-in.vercel.app)
+[![Swagger UI](https://img.shields.io/badge/Swagger_UI-Live_Interactive_Docs-blue?logo=swagger&logoColor=white)](https://zoom-in.vercel.app/api/v1/docs)
 [![CI Pipeline](https://github.com/ziad7000/zoom-in/actions/workflows/ci.yml/badge.svg)](https://github.com/ziad7000/zoom-in/actions/workflows/ci.yml)
 [![Stack](https://img.shields.io/badge/Stack-MERN-F05A28?logo=mongodb&logoColor=white)](https://www.mongodb.com/mern-stack)
 [![AI](https://img.shields.io/badge/AI-Hugging_Face-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/)
@@ -13,14 +13,14 @@
 
 **ZoomIn** is a production-grade **MERN** career and hiring platform integrated with **Hugging Face AI** for intelligent candidate-job matching, automated skill extraction from developer bios, and zero-shot taxonomy classification.
 
-Built for high concurrency and cloud-native reliability, ZoomIn implements **atomic database concurrency controls** to guarantee zero-oversubscription during high-velocity application bursts, stateless JWT authentication with role-based access control, multi-stage Docker containerization, and continuous deployment via GitHub Actions to Render Cloud PaaS.
+Built for high concurrency and cloud-native reliability, ZoomIn implements **atomic database concurrency controls** to guarantee zero-oversubscription during high-velocity application bursts, stateless JWT authentication with role-based access control, multi-stage Docker containerization, and continuous deployment to **Vercel** (unified Vite SPA + Express 5 serverless API).
 
 ---
 
 ## Live Deployments & Quick Links
-- **Live Web Application:** [https://zoomin-web.onrender.com](https://zoomin-web.onrender.com)
-- **Interactive Swagger UI (Cloud):** [https://zoomin-api.onrender.com/api/v1/docs](https://zoomin-api.onrender.com/api/v1/docs)
-- **Live Cloud Health Telemetry:** [https://zoomin-api.onrender.com/health](https://zoomin-api.onrender.com/health)
+- **Live Web Application:** [https://zoom-in.vercel.app](https://zoom-in.vercel.app)
+- **Interactive Swagger UI (Cloud):** [https://zoom-in.vercel.app/api/v1/docs](https://zoom-in.vercel.app/api/v1/docs)
+- **Live Cloud Health Telemetry:** [https://zoom-in.vercel.app/health](https://zoom-in.vercel.app/health)
 - **Architecture Decision Records:** [docs/DECISIONS.md](docs/DECISIONS.md)
 - **REST Client Collection:** [requests/](requests/)
 
@@ -164,14 +164,15 @@ npm run test:concurrency
 
 ---
 
-## Declarative Cloud Deployment (Render Blueprint)
+## Cloud Deployment (Vercel)
 
-The repository includes a battle-tested [`render.yaml`](render.yaml) blueprint:
-1. Connect your GitHub repository to [Render](https://render.com).
-2. Select **Blueprints** -> New Blueprint Instance.
-3. Render automatically provisions:
-   - `zoomin-api`: Web service running on Node 22, executing migrations before launch with a continuous `/health` check.
-   - `zoomin-web`: High-performance static web server with client-side SPA routing rewrites and automatic backend URL binding.
+The repository includes a unified [`vercel.json`](vercel.json) configuration and serverless bridge ([`api/index.js`](api/index.js)):
+1. Import `ziad7000/zoom-in` in [Vercel](https://vercel.com/new) (leave Root Directory at repo root).
+2. Add environment variables in **Project Settings → Environment Variables**:
+   - `MONGO_URI` (MongoDB Atlas connection string)
+   - `JWT_SECRET` (random 32+ char secret)
+   - `HF_TOKEN` (Hugging Face Inference API token)
+3. Deploy: Vercel builds `client/dist` as static edge assets and routes `/api/*` and `/health` to the Express 5 serverless function (`api/index.js`) on the same origin with cached MongoDB connections.
 
 ---
 

@@ -52,8 +52,8 @@ This document outlines key technical decisions, trade-offs, and design rationale
 
 ---
 
-## ADR-007: Declarative Cloud Blueprint (Render IaC)
+## ADR-007: Unified Vercel Deployment (Edge SPA + Serverless Express API)
 - **Status:** Accepted
-- **Context:** Deployment instructions should be reproducible, declarative, and automated on push to `main`.
-- **Decision:** Authored a declarative `render.yaml` blueprint defining the backend Web Service (Node runtime, healthcheck, migration pre-hook) and frontend Static Site (Vite bundle with SPA routing rewrites).
-- **Consequences:** One-click deployment from GitHub repository. Dynamic environment variable linking automatically routes frontend API requests to the backend service.
+- **Context:** Running the Vite SPA and Express 5 API on separate cloud origins introduced cross-origin configuration overhead, cold-start URL synchronization issues, and separate deployment lifecycles.
+- **Decision:** Configured a single root [`vercel.json`](../vercel.json) and serverless adapter ([`api/index.js`](../api/index.js)) that builds `client/dist` to Vercel's Edge Network while rewriting `/api/*` and `/health` to the Express 5 handler with global Mongoose connection caching across warm invocations.
+- **Consequences:** Zero-CORS same-origin API calls (`/api/v1`), atomic per-PR preview deployments pairing frontend and backend changes together, and simplified secret management in one Vercel project.

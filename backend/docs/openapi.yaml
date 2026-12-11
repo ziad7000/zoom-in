@@ -16,8 +16,8 @@ info:
 servers:
   - url: http://localhost:5000/api/v1
     description: Local Development Server
-  - url: https://zoomin-api.onrender.com/api/v1
-    description: Live Production Cloud Server (Render)
+  - url: https://zoom-in.vercel.app/api/v1
+    description: Live Production Cloud Server (Vercel)
 
 tags:
   - name: Health
