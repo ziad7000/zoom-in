@@ -1,7 +1,7 @@
 # ZoomIn — Full-Stack MERN AI Career Platform
 
-[![Live Application](https://img.shields.io/badge/Live_App-Vercel-000000?logo=vercel&logoColor=white)](https://zoom-in.vercel.app)
-[![Swagger UI](https://img.shields.io/badge/Swagger_UI-Live_Interactive_Docs-blue?logo=swagger&logoColor=white)](https://zoom-in.vercel.app/api/v1/docs)
+[![Live Application](https://img.shields.io/badge/Live_App-Vercel-000000?logo=vercel&logoColor=white)](https://zoom-in-woad.vercel.app)
+[![Swagger UI](https://img.shields.io/badge/Swagger_UI-Live_Interactive_Docs-blue?logo=swagger&logoColor=white)](https://zoom-in-woad.vercel.app/api/v1/docs)
 [![CI Pipeline](https://github.com/ziad7000/zoom-in/actions/workflows/ci.yml/badge.svg)](https://github.com/ziad7000/zoom-in/actions/workflows/ci.yml)
 [![Stack](https://img.shields.io/badge/Stack-MERN-F05A28?logo=mongodb&logoColor=white)](https://www.mongodb.com/mern-stack)
 [![AI](https://img.shields.io/badge/AI-Hugging_Face-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/)
@@ -18,9 +18,9 @@ Built for high concurrency and cloud-native reliability, ZoomIn implements **ato
 ---
 
 ## Live Deployments & Quick Links
-- **Live Web Application:** [https://zoom-in.vercel.app](https://zoom-in.vercel.app)
-- **Interactive Swagger UI (Cloud):** [https://zoom-in.vercel.app/api/v1/docs](https://zoom-in.vercel.app/api/v1/docs)
-- **Live Cloud Health Telemetry:** [https://zoom-in.vercel.app/health](https://zoom-in.vercel.app/health)
+- **Live Web Application:** [https://zoom-in-woad.vercel.app](https://zoom-in-woad.vercel.app)
+- **Interactive Swagger UI (Cloud):** [https://zoom-in-woad.vercel.app/api/v1/docs](https://zoom-in-woad.vercel.app/api/v1/docs)
+- **Live Cloud Health Telemetry:** [https://zoom-in-woad.vercel.app/health](https://zoom-in-woad.vercel.app/health)
 - **Architecture Decision Records:** [docs/DECISIONS.md](docs/DECISIONS.md)
 - **REST Client Collection:** [requests/](requests/)
 
