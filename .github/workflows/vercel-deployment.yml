@@ -1,0 +1,37 @@
+name: Vercel Production Deployment Status
+
+on:
+  push:
+    branches: [ main ]
+  repository_dispatch:
+    types:
+      - 'vercel.deployment.success'
+      - 'vercel.deployment.promoted'
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  vercel-production:
+    name: Production (Vercel)
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+      url: https://zoom-in-byziad.vercel.app
+
+    steps:
+      - name: Verify live ZoomIn Vercel deployment health
+        run: |
+          for i in $(seq 1 12); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://zoom-in-byziad.vercel.app/health)
+            if [ "$STATUS" = "200" ]; then
+              echo "ZoomIn Vercel production is UP (HTTP 200)"
+              curl -s https://zoom-in-byziad.vercel.app/health
+              exit 0
+            fi
+            echo "Waiting for Vercel deployment ($i/12, HTTP $STATUS)..."
+            sleep 10
+          done
+          echo "Health check failed after 12 attempts"
+          exit 1
