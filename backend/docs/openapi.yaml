@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: Nexus API
+  title: ZoomIn API
   description: |
-    Production-grade RESTful API for Nexus — AI-Powered University Career Platform.
+    Production-grade RESTful API for ZoomIn — AI-Powered University Career Platform.
     Features atomic concurrency-controlled job applications, automated database migrations,
     Hugging Face semantic embeddings matching, NER skill extraction, and RFC 7807 problem details.
   version: 1.0.0
@@ -290,7 +290,7 @@ components:
           example: UP
         service:
           type: string
-          example: nexus-api
+          example: zoomin-api
         version:
           type: string
           example: 1.0.0
@@ -416,7 +416,7 @@ components:
         type:
           type: string
           format: uri
-          example: https://api.nexus-platform.com/errors/slot-exhausted
+          example: https://api.zoomin-platform.com/errors/slot-exhausted
         title:
           type: string
           example: Conflict

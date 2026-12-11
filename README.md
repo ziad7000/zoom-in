@@ -1,4 +1,4 @@
-# Nexus — Full-Stack MERN AI Career Platform
+# ZoomIn — Full-Stack MERN AI Career Platform
 
 [![Live Application](https://img.shields.io/badge/Live_App-nexus--web.onrender.com-success?logo=render&logoColor=white)](https://nexus-web-lzfk.onrender.com)
 [![Swagger UI](https://img.shields.io/badge/Swagger_UI-Live_Interactive_Docs-blue?logo=swagger&logoColor=white)](https://nexus-api-ullk.onrender.com/api/v1/docs)
@@ -11,9 +11,9 @@
 [![Docker](https://img.shields.io/badge/Docker-Multi--Stage-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Nexus** is a production-grade **MERN** career and hiring platform integrated with **Hugging Face AI** for intelligent candidate-job matching, automated skill extraction from developer bios, and zero-shot taxonomy classification.
+**ZoomIn** is a production-grade **MERN** career and hiring platform integrated with **Hugging Face AI** for intelligent candidate-job matching, automated skill extraction from developer bios, and zero-shot taxonomy classification.
 
-Built for high concurrency and cloud-native reliability, Nexus implements **atomic database concurrency controls** to guarantee zero-oversubscription during high-velocity application bursts, stateless JWT authentication with role-based access control, multi-stage Docker containerization, and continuous deployment via GitHub Actions to Render Cloud PaaS.
+Built for high concurrency and cloud-native reliability, ZoomIn implements **atomic database concurrency controls** to guarantee zero-oversubscription during high-velocity application bursts, stateless JWT authentication with role-based access control, multi-stage Docker containerization, and continuous deployment via GitHub Actions to Render Cloud PaaS.
 
 ---
 
@@ -31,7 +31,7 @@ Built for high concurrency and cloud-native reliability, Nexus implements **atom
 ```mermaid
 flowchart TD
     subgraph Client Layer
-        SPA["React 19 / Vite SPA\n(Custom Dark Obsidian Glassmorphism)"]
+        SPA["React 19 / Vite SPA\n(ZoomIn Editorial Career UI)"]
     end
 
     subgraph Ingress & Web Server
@@ -71,7 +71,7 @@ flowchart TD
 
 ### 2. Atomic Concurrency Control (Zero Oversubscription)
 - **The Challenge:** When an in-demand job post has limited vacancies (e.g. 5 open positions), concurrent submissions by dozens of candidates cause race conditions, resulting in oversubscription.
-- **The Solution:** Rather than relying on naive read-modify-write patterns, Nexus leverages condition-based atomic decrements directly in the database engine:
+- **The Solution:** Rather than relying on naive read-modify-write patterns, ZoomIn leverages condition-based atomic decrements directly in the database engine:
   ```javascript
   const updatedJob = await JobPost.findOneAndUpdate(
     { _id: jobId, status: 'open', remainingSlots: { $gt: 0 } },

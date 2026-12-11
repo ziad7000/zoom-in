@@ -48,7 +48,7 @@ jobs:
         env:
           NODE_ENV: test
           MONGO_URI: mongodb://127.0.0.1:27017/nexus_test
-          JWT_SECRET: ci_secret_key_nexus
+          JWT_SECRET: ci_secret_key_zoomin
         run: npm test
 
   frontend-build:
@@ -93,11 +93,11 @@ jobs:
         with:
           context: ./backend
           push: false
-          tags: nexus-backend:latest
+          tags: zoomin-backend:latest
 
       - name: Build Frontend Image
         uses: docker/build-push-action@v5
         with:
           context: ./client
           push: false
-          tags: nexus-client:latest
+          tags: zoomin-client:latest

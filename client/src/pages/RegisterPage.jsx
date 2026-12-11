@@ -47,8 +47,8 @@ function RegisterPage() {
       <div style={styles.page}>
         <div style={styles.card}>
           <div style={styles.logo}>
-            <div style={styles.logoDot}><span style={styles.logoText}>NX</span></div>
-            <span style={styles.logoName}>Nexus</span>
+            <div style={styles.logoDot}><span style={styles.logoText}>ZI</span></div>
+            <span style={styles.logoName}>ZoomIn</span>
           </div>
           <div style={styles.pendingBadge}>⏳ SUBMISSION RECEIVED</div>
           <h1 style={styles.title}>Account Pending Review</h1>
@@ -71,8 +71,8 @@ function RegisterPage() {
     <div style={styles.page}>
       <div style={styles.card}>
         <div style={styles.logo}>
-          <div style={styles.logoDot}><span style={styles.logoText}>NX</span></div>
-          <span style={styles.logoName}>Nexus</span>
+          <div style={styles.logoDot}><span style={styles.logoText}>ZI</span></div>
+          <span style={styles.logoName}>ZoomIn</span>
         </div>
         <h1 style={styles.title}>Create your account</h1>
         <p style={styles.subtitle}>Join our talent network</p>

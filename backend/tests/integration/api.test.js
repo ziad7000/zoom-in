@@ -17,7 +17,7 @@ describe('API Health & RFC 7807 Error Handling', () => {
     const res = await request(app).get('/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('UP');
-    expect(res.body.service).toBe('nexus-api');
+    expect(res.body.service).toBe('zoomin-api');
     expect(res.body.database.status).toBe('connected');
   });
 

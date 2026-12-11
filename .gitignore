@@ -49,3 +49,7 @@ thumbs.db
 
 # Docker
 .dockerignore.local
+
+# Tastegate browser gate & venv
+.venv-tastegate/
+.tastegate*/

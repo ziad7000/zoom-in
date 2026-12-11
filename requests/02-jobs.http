@@ -15,7 +15,7 @@ Authorization: Bearer {{recruiterToken}}
 
 {
   "title": "Senior Cloud Infrastructure Engineer",
-  "company": "Nexus Distributed Systems",
+  "company": "ZoomIn Distributed Systems",
   "description": "Architecting resilient microservices, Kubernetes clusters, and automated CI pipelines with high availability.",
   "location": "Berlin, Germany / Remote",
   "type": "full-time",

@@ -107,12 +107,12 @@ export default function ProjectInfoPage() {
         {/* Hero Header */}
         <div style={styles.hero}>
           <div style={styles.creatorBadge}>
-            Nexus Engineering Architecture • Authored by Ziad Islam
+            ZoomIn Engineering Architecture • Authored by Ziad Islam
           </div>
           <h1 style={styles.title}>System Architecture & Technical Brief</h1>
           <p style={styles.subtitle}>
             A comprehensive overview of the design patterns, concurrency controls, machine learning pipelines,
-            and production deployments powering the Nexus career network.
+            and production deployments powering the ZoomIn career network.
           </p>
         </div>
 

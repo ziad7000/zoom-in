@@ -1,7 +1,7 @@
 services:
   mongodb:
     image: mongo:7.0
-    container_name: nexus_db
+    container_name: zoomin_db
     restart: unless-stopped
     ports:
       - "27017:27017"
@@ -20,7 +20,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: nexus_backend
+    container_name: zoomin_backend
     restart: unless-stopped
     ports:
       - "5000:5000"
@@ -28,7 +28,7 @@ services:
       NODE_ENV: production
       PORT: 5000
       MONGO_URI: mongodb://mongodb:27017/nexus
-      JWT_SECRET: ${JWT_SECRET:-production_secure_jwt_secret_nexus_2026}
+      JWT_SECRET: ${JWT_SECRET:-production_secure_jwt_secret_zoomin_2026}
       JWT_EXPIRE: 7d
       HF_TOKEN: ${HF_TOKEN:-}
       CLIENT_URL: http://localhost:3000
@@ -42,7 +42,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_URL: http://localhost:5000/api/v1
-    container_name: nexus_client
+    container_name: zoomin_client
     restart: unless-stopped
     ports:
       - "3000:80"

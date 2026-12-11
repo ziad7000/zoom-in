@@ -39,8 +39,8 @@ function LoginPage() {
     <div style={styles.page}>
       <div style={styles.card}>
         <div style={styles.logo}>
-          <div style={styles.logoDot}><span style={styles.logoText}>NX</span></div>
-          <span style={styles.logoName}>Nexus</span>
+          <div style={styles.logoDot}><span style={styles.logoText}>ZI</span></div>
+          <span style={styles.logoName}>ZoomIn</span>
         </div>
         <h1 style={styles.title}>Sign in to your account</h1>
         <p style={styles.subtitle}>Access your verified applications and career profile</p>

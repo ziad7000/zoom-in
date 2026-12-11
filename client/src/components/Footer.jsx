@@ -50,8 +50,8 @@ const Footer = () => {
         <div style={styles.topSection}>
           <div style={styles.brandCol}>
             <div style={styles.brandLogo}>
-              <div style={styles.logoBadge}>NX</div>
-              <span style={styles.brandTitle}>Nexus Careers</span>
+              <div style={styles.logoBadge}>ZI</div>
+              <span style={styles.brandTitle}>ZoomIn</span>
             </div>
             <p style={styles.brandDesc}>
               Enterprise-grade talent and engineering career network. Powered by Hugging Face AI
@@ -89,7 +89,7 @@ const Footer = () => {
 
         <div style={styles.bottomBar}>
           <p style={styles.copyright}>
-            © {new Date().getFullYear()} Nexus. Engineered by <span style={styles.author}>Ziad Islam</span>. Released under the MIT License.
+            © {new Date().getFullYear()} ZoomIn. Engineered by <span style={styles.author}>Ziad Islam</span>. Released under the MIT License.
           </p>
           <div style={styles.techStack}>
             <TechTagItem>React 19</TechTagItem>

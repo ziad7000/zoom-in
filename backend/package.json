@@ -1,7 +1,7 @@
 {
-  "name": "nexus-backend",
+  "name": "zoomin-backend",
   "version": "1.0.0",
-  "description": "Production REST API for Nexus - AI-Powered Career Platform",
+  "description": "Production REST API for ZoomIn - AI-Powered Career Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

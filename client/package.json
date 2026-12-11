@@ -1,8 +1,8 @@
 {
-  "name": "nexus-client",
+  "name": "zoomin-client",
   "private": true,
   "version": "1.0.0",
-  "description": "Frontend single-page application for Nexus AI-Powered Career Platform",
+  "description": "Frontend single-page application for ZoomIn AI-Powered Career Platform",
   "author": "Ziad Islam",
   "repository": {
     "type": "git",

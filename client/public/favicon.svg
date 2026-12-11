@@ -1,24 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <defs>
-    <linearGradient id="nxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2563eb" />
-      <stop offset="100%" stop-color="#1e40af" />
-    </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#1e40af" flood-opacity="0.3" />
-    </filter>
-  </defs>
-  <!-- Rounded Square Background -->
-  <rect width="64" height="64" rx="16" fill="url(#nxGrad)" filter="url(#shadow)" />
-  <!-- Monogram NX -->
-  <text 
-    x="32" 
-    y="43" 
-    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', 'Helvetica Neue', sans-serif" 
-    font-size="28" 
-    font-weight="800" 
-    letter-spacing="-1px" 
-    fill="#ffffff" 
-    text-anchor="middle"
-  >NX</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ZoomIn">
+  <rect width="64" height="64" rx="14" fill="#0E5A45" />
+  <!-- Optical viewfinder corner brackets -->
+  <path d="M12 20V14C12 12.9 12.9 12 14 12H20" fill="none" stroke="#9ED3BE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M44 12H50C51.1 12 52 12.9 52 14V20" fill="none" stroke="#9ED3BE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M52 44V50C52 51.1 51.1 52 50 52H44" fill="none" stroke="#9ED3BE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M20 52H14C12.9 52 12 51.1 12 50V44" fill="none" stroke="#9ED3BE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Vector Z -->
+  <path d="M18 22H33.5V25.5L23.2 38.2H33.8V42H17.6V38.5L27.9 25.8H18V22Z" fill="#FFFFFF" />
+  <!-- Vector serifed capital I (explicit top and bottom horizontal serif bars) -->
+  <path d="M38.2 22H47.8V25.5H45V38.5H47.8V42H38.2V38.5H41V25.5H38.2V22Z" fill="#FFFFFF" />
 </svg>

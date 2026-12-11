@@ -1,6 +1,6 @@
-# Architecture Decision Records (ADR) — Nexus
+# Architecture Decision Records (ADR) — ZoomIn
 
-This document outlines key technical decisions, trade-offs, and design rationales implemented during the engineering overhaul of Nexus.
+This document outlines key technical decisions, trade-offs, and design rationales implemented during the engineering overhaul of ZoomIn.
 
 ---
 

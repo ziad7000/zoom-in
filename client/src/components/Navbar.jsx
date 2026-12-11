@@ -67,10 +67,10 @@ const Navbar = () => {
                 transition: 'transform 0.2s ease'
               }}
             >
-              NX
+              ZI
             </div>
             <div style={styles.brandTextGroup}>
-              <span style={styles.brandName}>NEXUS</span>
+              <span style={styles.brandName}>ZoomIn</span>
               <span style={styles.brandSub}>CAREERS</span>
             </div>
           </Link>
