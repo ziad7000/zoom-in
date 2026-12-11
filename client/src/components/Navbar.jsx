@@ -81,8 +81,9 @@ const Navbar = () => {
     <>
       <header className="zi-header">
         <div className="zi-header-inner">
-          <Link to="/" className="zi-nav-brand" aria-label="ZoomIn home">
+          <Link to="/" className="zi-nav-brand" aria-label="ZoomIn by Ziad Islam, home">
             <ZoomInLogo size="md" />
+            <span className="zi-nav-byline">by Ziad Islam</span>
           </Link>
 
           <nav className="zi-nav-links" aria-label="Main navigation">

@@ -313,12 +313,6 @@ export default function HomePage() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-
-                {/* Centered ZoomIn ZI monogram with vector serifed capital I */}
-                <g transform="translate(120 118) scale(1.65) translate(-32.7 -32)">
-                  <path d="M18 22H33.5V25.5L23.2 38.2H33.8V42H17.6V38.5L27.9 25.8H18V22Z" fill="#0E5A45" />
-                  <path d="M38.2 22H47.8V25.5H45V38.5H47.8V42H38.2V38.5H41V25.5H38.2V22Z" fill="#0E5A45" />
-                </g>
               </svg>
             </div>
           </div>
