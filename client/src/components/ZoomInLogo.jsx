@@ -64,7 +64,7 @@ function ZoomInLogo({ size = 'md', markOnly = false, className = '' }) {
       {/* Inline SVG Wordmark with explicitly drawn serifed capital I */}
       <svg
         height={dims.height}
-        viewBox="0 0 116 30"
+        viewBox="0 0 98 30"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
@@ -84,12 +84,12 @@ function ZoomInLogo({ size = 'md', markOnly = false, className = '' }) {
         </text>
         {/* Explicitly vector-drawn serifed capital "I" in Deep Pine accent — guaranteed horizontal top/bottom bars */}
         <path
-          d="M68 6.4H79.2V9.3H75.4V20.1H79.2V23H68V20.1H71.8V9.3H68V6.4Z"
+          d="M62.6 6.2H73.2V9.0H69.6V20.2H73.2V23H62.6V20.2H66.2V9.0H62.6V6.2Z"
           fill="#0E5A45"
         />
         {/* "n" in Deep Pine accent */}
         <text
-          x="81.5"
+          x="74.8"
           y="23"
           fill="#0E5A45"
           fontFamily="'IBM Plex Sans', 'Atkinson Hyperlegible Next', sans-serif"
