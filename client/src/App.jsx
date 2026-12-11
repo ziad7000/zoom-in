@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import Toaster from './components/Toaster';
 
 // Core Pages
 import HomePage from './pages/HomePage';
@@ -38,10 +39,11 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
+        <div className="zi-app-shell">
+          <a href="#main-content" className="zi-skip-link">Skip to main content</a>
           <Navbar />
-          
-          <main style={{ flex: 1, width: '100%' }}>
+
+          <main id="main-content" className="zi-app-main">
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
@@ -76,6 +78,7 @@ function App() {
           </main>
 
           <Footer />
+          <Toaster />
         </div>
       </BrowserRouter>
     </AuthProvider>

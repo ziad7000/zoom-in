@@ -1,34 +1,27 @@
 import React from 'react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 
-function ErrorAlert({ message }) {
+function ErrorAlert({ message, onRetry = null }) {
   if (!message) return null;
 
   return (
-    <div style={styles.box} role="alert">
-      <span style={styles.icon}>⚠️</span>
-      <span>{message}</span>
+    <div className="zi-alert" role="alert">
+      <div className="zi-alert-content">
+        <AlertCircle size={18} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+        <span>{message}</span>
+      </div>
+      {onRetry && (
+        <button
+          type="button"
+          className="zi-btn zi-btn-sm zi-btn-secondary"
+          onClick={onRetry}
+        >
+          <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
+          Retry
+        </button>
+      )}
     </div>
   );
 }
-
-const styles = {
-  box: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
-    borderRadius: 8,
-    padding: '10px 14px',
-    color: '#991b1b',
-    fontSize: 13,
-    fontWeight: 500,
-    marginBottom: '1rem',
-  },
-  icon: {
-    fontSize: 14,
-    flexShrink: 0
-  }
-};
 
 export default ErrorAlert;

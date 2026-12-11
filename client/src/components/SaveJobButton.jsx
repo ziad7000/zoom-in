@@ -1,19 +1,37 @@
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bookmark } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import API from '../services/api';
+import { toast } from './Toaster';
+import Tooltip from './Tooltip';
 
-function SaveJobButton({ jobId, initialSaved = false }) {
-  const [isSaved, setIsSaved] = useState(initialSaved);
+function SaveJobButton({ jobId, initialSaved = false, onToggle = null }) {
+  const { isAuthenticated, user } = useAuth();
+  const navigate = useNavigate();
+  const [isSaved, setIsSaved] = useState(Boolean(initialSaved));
   const [loading, setLoading] = useState(false);
-  const [clicked, setClicked] = useState(false);
-  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    setIsSaved(Boolean(initialSaved));
+  }, [initialSaved]);
 
   const handleSave = async (e) => {
     e.stopPropagation();
+    e.preventDefault();
 
     if (loading) return;
 
-    setClicked(true);
-    setTimeout(() => setClicked(false), 200);
+    if (!isAuthenticated) {
+      toast.info('Sign in to save openings', 'Create or sign into a candidate account to bookmark roles.');
+      navigate('/login');
+      return;
+    }
+
+    if (user?.role !== 'jobSeeker') {
+      toast.info('Candidate feature', 'Saving openings is available on candidate accounts.');
+      return;
+    }
 
     const previousState = isSaved;
     setIsSaved(!previousState);
@@ -21,60 +39,39 @@ function SaveJobButton({ jobId, initialSaved = false }) {
 
     try {
       const res = await API.post(`/jobs/${jobId}/save`);
-      setIsSaved(res.data.saved);
+      const nextSaved = Boolean(res.data?.saved);
+      setIsSaved(nextSaved);
+      if (onToggle) onToggle(nextSaved);
+      toast.success(nextSaved ? 'Saved opening' : 'Removed from saved');
     } catch (err) {
       setIsSaved(previousState);
-      alert('Failed to save job. Please try again.');
+      toast.error('Could not update saved state', err.response?.data?.message || 'Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const label = isSaved ? 'Remove from saved openings' : 'Save opening';
+
   return (
-    <button
-      onClick={handleSave}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        ...styles.btn,
-        color: isSaved ? '#1d4ed8' : hovered ? '#0f172a' : '#94a3b8',
-        background: isSaved ? '#eff6ff' : hovered ? '#f1f5f9' : 'transparent',
-        borderColor: isSaved ? '#bfdbfe' : hovered ? '#cbd5e1' : 'transparent',
-        transform: clicked ? 'scale(1.15)' : 'none'
-      }}
-      title={isSaved ? "Saved to your list (click to remove)" : "Save job"}
-      aria-label={isSaved ? "Unsave Job" : "Save Job"}
-    >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill={isSaved ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+    <Tooltip content={isSaved ? 'Saved' : 'Save role'}>
+      <button
+        type="button"
+        className="zi-save-btn"
+        onClick={handleSave}
+        disabled={loading}
+        aria-pressed={isSaved}
+        aria-label={label}
       >
-        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-      </svg>
-    </button>
+        <Bookmark
+          size={18}
+          strokeWidth={1.75}
+          fill={isSaved ? 'currentColor' : 'none'}
+          aria-hidden="true"
+        />
+      </button>
+    </Tooltip>
   );
 }
-
-const styles = {
-  btn: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    border: '1px solid transparent',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-    outline: 'none',
-    padding: 0
-  }
-};
 
 export default SaveJobButton;
