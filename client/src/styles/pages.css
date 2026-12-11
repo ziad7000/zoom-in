@@ -2,7 +2,7 @@
    ZoomIn Page-Level Layouts (Marketing, Auth, Jobs, Profile, Recruiter, Admin)
    ========================================================================== */
 
-/* ---------- Home: Split Hero + ZoomIn Optical Focus Frame ---------- */
+/* ---------- Home: Split Hero + ZoomIn Magnifying Glass Emblem ---------- */
 .zi-hero {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
@@ -11,7 +11,7 @@
 
 .zi-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr);
   gap: var(--space-10);
   align-items: center;
 }
@@ -108,103 +108,47 @@
   color: #FFFFFF;
 }
 
-/* Signature Detail: Optical Focus Frame (Home Hero Right Column) */
-.zi-focus-frame {
-  position: relative;
-  padding: var(--space-5);
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-md);
-}
-
-/* Viewfinder corner brackets */
-.zi-bracket {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  border-color: var(--accent);
-  border-style: solid;
-  pointer-events: none;
-  transition: transform 280ms var(--ease-out);
-}
-
-.zi-bracket-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
-.zi-bracket-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; border-radius: 0 3px 0 0; }
-.zi-bracket-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
-.zi-bracket-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-radius: 0 0 0 3px; }
-
-.zi-focus-frame[data-zoomed="true"] .zi-bracket-tl { transform: translate(-3px, -3px); }
-.zi-focus-frame[data-zoomed="true"] .zi-bracket-tr { transform: translate(3px, -3px); }
-.zi-focus-frame[data-zoomed="true"] .zi-bracket-br { transform: translate(3px, 3px); }
-.zi-focus-frame[data-zoomed="true"] .zi-bracket-bl { transform: translate(-3px, 3px); }
-
-.zi-focus-header {
+/* Hero Right Column: ZoomIn Deep Pine Magnifying Glass Emblem */
+.zi-hero-emblem-wrap {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  margin-bottom: var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
+  justify-content: center;
+  padding: var(--space-2);
 }
 
-.zi-focus-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--accent-ink);
-  font-weight: 500;
+.zi-hero-magnifier {
+  display: block;
+  width: clamp(210px, 24vw, 272px);
+  height: auto;
+  animation: zi-emblem-enter 280ms var(--ease-out) both;
+  transition: transform 240ms var(--ease-out);
 }
 
-.zi-focus-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  padding: var(--space-4);
-}
-
-.zi-focus-lens-panel {
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px dashed var(--border-default);
-  clip-path: inset(0 0 0 0);
-  opacity: 1;
-  transition: clip-path 260ms var(--ease-out), opacity 200ms var(--ease-out);
-}
-
-.zi-focus-lens-panel[data-collapsed="true"] {
-  clip-path: inset(0 0 100% 0);
-  opacity: 0;
-  max-height: 0;
-  margin-top: 0;
-  padding-top: 0;
-  border-top-width: 0;
-  overflow: hidden;
-  pointer-events: none;
-  transition: clip-path 160ms var(--ease-out), opacity 140ms var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .zi-bracket,
-  .zi-focus-lens-panel,
-  .zi-focus-lens-panel[data-collapsed="true"],
-  .zi-cat-tab:active,
-  .zi-role-btn:active {
-    transform: none;
-    transition: opacity 160ms ease;
+@media (hover: hover) and (pointer: fine) {
+  .zi-hero-magnifier:hover {
+    transform: scale(1.03);
   }
 }
 
-.zi-focus-footer {
-  margin-top: var(--space-4);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+@keyframes zi-emblem-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zi-hero-magnifier,
+  .zi-cat-tab:active,
+  .zi-role-btn:active {
+    animation: none;
+    transform: none;
+    transition: opacity 160ms ease;
+  }
 }
 
 @media (max-width: 960px) {
@@ -214,6 +158,9 @@
   .zi-hero-grid {
     grid-template-columns: 1fr;
     gap: var(--space-6);
+  }
+  .zi-hero-magnifier {
+    width: 176px;
   }
   .zi-search-bar {
     grid-template-columns: 1fr;

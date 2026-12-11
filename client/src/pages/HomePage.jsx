@@ -1,26 +1,20 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Search,
-  MapPin,
-  Briefcase,
   Focus,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  X,
-  ZoomIn as ZoomInIcon,
-  ZoomOut as ZoomOutIcon
+  X
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import JobCard from '../components/JobCard';
 import CustomDropdown from '../components/CustomDropdown';
-import CategoryBadge from '../components/CategoryBadge';
 import ErrorAlert from '../components/ErrorAlert';
 import EmptyState from '../components/EmptyState';
 import { JobGridSkeleton } from '../components/Skeleton';
-import { navigateWithTransition } from '../utils/viewTransition';
 
 const CATEGORIES = [
   { id: 'All', label: 'All roles' },
@@ -76,7 +70,6 @@ const RECRUITER_STEPS = [
 
 export default function HomePage() {
   const { user, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
 
   const [jobs, setJobs] = useState([]);
   const [recommended, setRecommended] = useState([]);
@@ -90,10 +83,6 @@ export default function HomePage() {
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-
-  // Signature detail state: interactive optical focus frame in hero
-  const [focusIndex, setFocusIndex] = useState(0);
-  const [isZoomed, setIsZoomed] = useState(true);
 
   const jobsSectionRef = useRef(null);
 
@@ -122,7 +111,6 @@ export default function HomePage() {
         const list = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
         setJobs(list);
         setTotal(res.data?.total ?? list.length);
-        setFocusIndex(0);
         setJobsError('');
       } catch (err) {
         setJobsError(err.response?.data?.message || 'Unable to load open positions right now.');
@@ -221,22 +209,9 @@ export default function HomePage() {
   const hasActiveFilters = Boolean(keyword.trim() || location.trim() || type || (category && category !== 'All'));
   const totalPages = Math.max(1, Math.ceil(total / 8));
 
-  // Focus Frame live job (from AI matches if candidate has them, else live openings)
-  const focusPool = recommended.length > 0 ? recommended : jobs;
-  const focusedJob = focusPool.length > 0 ? focusPool[focusIndex % focusPool.length] : null;
-  const focusedRemaining = focusedJob
-    ? focusedJob.remainingSlots !== undefined
-      ? focusedJob.remainingSlots
-      : focusedJob.totalSlots
-    : 0;
-  const focusedMatchPct =
-    focusedJob && focusedJob.score !== undefined
-      ? Math.min(100, Math.max(0, Math.round(focusedJob.score * 100)))
-      : null;
-
   return (
     <div>
-      {/* Section 1: Split Hero with Live ZoomIn Optical Focus Frame */}
+      {/* Section 1: Split Hero with ZoomIn Magnifying Glass Emblem */}
       <section className="zi-hero">
         <div className="zi-container">
           <div className="zi-hero-grid">
@@ -271,168 +246,80 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Column: Optical Focus Frame (Signature Detail) */}
-            <div className="zi-focus-frame" data-zoomed={isZoomed ? 'true' : 'false'}>
-              <span className="zi-bracket zi-bracket-tl" aria-hidden="true" />
-              <span className="zi-bracket zi-bracket-tr" aria-hidden="true" />
-              <span className="zi-bracket zi-bracket-br" aria-hidden="true" />
-              <span className="zi-bracket zi-bracket-bl" aria-hidden="true" />
+            {/* Right Column: ZoomIn Deep Pine Magnifying Glass Emblem */}
+            <div className="zi-hero-emblem-wrap">
+              <svg
+                className="zi-hero-magnifier"
+                viewBox="0 0 280 280"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="ZoomIn magnifying glass logo"
+              >
+                <defs>
+                  <linearGradient id="zi-lens-glass" x1="64" y1="60" x2="178" y2="176" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#FFFFFF" />
+                    <stop offset="100%" stopColor="#E7F3EE" />
+                  </linearGradient>
+                </defs>
 
-              <div className="zi-focus-header">
-                <span className="zi-focus-status">
-                  <Focus size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>
-                    {focusedJob
-                      ? `LIVE FOCUS ${String((focusIndex % focusPool.length) + 1).padStart(2, '0')}/${String(focusPool.length).padStart(2, '0')}`
-                      : 'OPTICAL FOCUS'}
-                  </span>
-                </span>
+                {/* Architectural optical calibration backdrop */}
+                <circle cx="140" cy="140" r="122" fill="#E7F3EE" />
+                <circle
+                  cx="140"
+                  cy="140"
+                  r="112"
+                  stroke="#B3D7C8"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 6"
+                />
+                <path
+                  d="M140 18V28M140 252V262M18 140H28M252 140H262"
+                  stroke="#9ED3BE"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  {focusPool.length > 1 && (
-                    <button
-                      type="button"
-                      className="zi-btn zi-btn-sm zi-btn-ghost"
-                      onClick={() => setFocusIndex((i) => (i + 1) % focusPool.length)}
-                      aria-label="Preview next live opening"
-                    >
-                      Next role
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="zi-btn zi-btn-sm zi-btn-subtle"
-                    onClick={() => setIsZoomed((z) => !z)}
-                    aria-expanded={isZoomed}
-                  >
-                    {isZoomed ? (
-                      <>
-                        <ZoomOutIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-                        Compact
-                      </>
-                    ) : (
-                      <>
-                        <ZoomInIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-                        Zoom in
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
+                {/* Precision collar and machined diagonal handle */}
+                <g transform="translate(120 118) rotate(45)">
+                  <rect x="77" y="-8.5" width="16" height="17" rx="2" fill="#0A4635" />
+                  <rect x="86" y="-8.5" width="3.5" height="17" fill="#9ED3BE" />
+                  <rect x="92" y="-11.5" width="68" height="23" rx="11.5" fill="#0E5A45" />
+                  <rect x="98" y="-7.5" width="54" height="4.5" rx="2.25" fill="#9ED3BE" opacity="0.35" />
+                  <rect x="94" y="6.5" width="62" height="3" rx="1.5" fill="#08372A" opacity="0.55" />
+                </g>
 
-              {loadingJobs ? (
-                <div className="zi-focus-card" aria-label="Loading featured opening">
-                  <div className="zi-skeleton" style={{ width: '68%', height: 20, marginBottom: 10 }} />
-                  <div className="zi-skeleton" style={{ width: '40%', height: 14, marginBottom: 16 }} />
-                  <div className="zi-skeleton" style={{ width: '100%', height: 52 }} />
-                </div>
-              ) : focusedJob ? (
-                <div className="zi-focus-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
-                    <div>
-                      <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, lineHeight: 1.25 }}>
-                        {focusedJob.title}
-                      </h2>
-                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginTop: 2 }}>
-                        {focusedJob.company}
-                      </p>
-                    </div>
-                    <CategoryBadge category={focusedJob.category} emphasis />
-                  </div>
+                {/* Magnifying glass outer bezel and optical lens */}
+                <circle cx="120" cy="118" r="72" fill="url(#zi-lens-glass)" stroke="#0E5A45" strokeWidth="16" />
+                <circle cx="120" cy="118" r="80" stroke="#0A4635" strokeWidth="1.5" />
+                <circle cx="120" cy="118" r="63.5" stroke="#9ED3BE" strokeWidth="2.5" />
 
-                  <div className="zi-job-card-meta" style={{ marginTop: '0.85rem' }}>
-                    {focusedJob.location && (
-                      <span className="zi-meta-chip">
-                        <MapPin size={13} strokeWidth={1.75} aria-hidden="true" />
-                        {focusedJob.location}
-                      </span>
-                    )}
-                    {focusedJob.type && (
-                      <span className="zi-meta-chip">
-                        <Briefcase size={13} strokeWidth={1.75} aria-hidden="true" />
-                        {focusedJob.type}
-                      </span>
-                    )}
-                    {focusedJob.salary > 0 && (
-                      <span className="zi-meta-chip zi-meta-salary zi-tabular">
-                        ${Number(focusedJob.salary).toLocaleString()}/yr
-                      </span>
-                    )}
-                  </div>
+                {/* Top-left optical glass reflection arc */}
+                <path
+                  d="M75 97A50 50 0 0 1 105 70"
+                  stroke="#FFFFFF"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  opacity="0.92"
+                />
+                <circle cx="71" cy="108" r="2.5" fill="#FFFFFF" opacity="0.92" />
 
-                  {/* Clip-path Optical Lens Reveal */}
-                  <div className="zi-focus-lens-panel" data-collapsed={!isZoomed ? 'true' : 'false'}>
-                    {focusedJob.description && (
-                      <p
-                        style={{
-                          fontSize: 'var(--text-sm)',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 'var(--leading-normal)'
-                        }}
-                      >
-                        {focusedJob.description.length > 130
-                          ? `${focusedJob.description.slice(0, 127).trim()}...`
-                          : focusedJob.description}
-                      </p>
-                    )}
+                {/* Viewfinder aperture corner brackets inside lens */}
+                <path
+                  d="M86 96V88C86 86.3 87.3 85 89 85H97M143 85H151C152.7 85 154 86.3 154 88V96M154 140V148C154 149.7 152.7 151 151 151H143M97 151H89C87.3 151 86 149.7 86 148V140"
+                  stroke="#0E5A45"
+                  strokeOpacity="0.38"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
 
-                    {Array.isArray(focusedJob.requirements) && focusedJob.requirements.length > 0 && (
-                      <div className="zi-job-card-skills" style={{ marginTop: '0.75rem' }}>
-                        {focusedJob.requirements.slice(0, 5).map((req, idx) => (
-                          <span key={`${req}-${idx}`} className="zi-skill-tag zi-skill-tag-matched">
-                            {req}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {focusedMatchPct !== null && (
-                      <div style={{ marginTop: '0.85rem' }}>
-                        <div className="zi-match-row">
-                          <span className="zi-match-label">Your AI skill alignment</span>
-                          <span className="zi-match-pct">{focusedMatchPct}%</span>
-                        </div>
-                        <div className="zi-match-track" style={{ marginTop: 4 }}>
-                          <div
-                            className="zi-match-fill"
-                            style={{ transform: `scaleX(${focusedMatchPct / 100})` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="zi-focus-footer">
-                    <span
-                      className={`zi-pill ${
-                        focusedRemaining === 0 || focusedJob.status === 'closed'
-                          ? 'zi-pill-danger'
-                          : 'zi-pill-open'
-                      } zi-tabular`}
-                    >
-                      <span className="zi-pill-dot" aria-hidden="true" />
-                      {focusedRemaining === 0 || focusedJob.status === 'closed'
-                        ? 'Capacity filled'
-                        : `${focusedRemaining} of ${focusedJob.totalSlots || focusedRemaining} slots open`}
-                    </span>
-
-                    <button
-                      type="button"
-                      className="zi-btn zi-btn-sm zi-btn-secondary"
-                      onClick={() => navigateWithTransition(navigate, `/jobs/${focusedJob._id}`)}
-                    >
-                      Inspect opening
-                      <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="zi-focus-card">
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                    No openings matched your current filter. Clear filters or browse the full directory to inspect live roles.
-                  </p>
-                </div>
-              )}
+                {/* Centered ZoomIn ZI monogram with vector serifed capital I */}
+                <g transform="translate(120 118) scale(1.65) translate(-32.7 -32)">
+                  <path d="M18 22H33.5V25.5L23.2 38.2H33.8V42H17.6V38.5L27.9 25.8H18V22Z" fill="#0E5A45" />
+                  <path d="M38.2 22H47.8V25.5H45V38.5H47.8V42H38.2V38.5H41V25.5H38.2V22Z" fill="#0E5A45" />
+                </g>
+              </svg>
             </div>
           </div>
 
