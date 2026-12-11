@@ -38,7 +38,7 @@ function JobApplicantsPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load applicants for this opening.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, [jobId]);
 

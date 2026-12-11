@@ -24,7 +24,7 @@ function SavedJobsPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load saved openings.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 

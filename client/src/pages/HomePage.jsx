@@ -367,13 +367,12 @@ export default function HomePage() {
                         style={{
                           fontSize: 'var(--text-sm)',
                           color: 'var(--text-secondary)',
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden'
+                          lineHeight: 'var(--leading-normal)'
                         }}
                       >
-                        {focusedJob.description}
+                        {focusedJob.description.length > 130
+                          ? `${focusedJob.description.slice(0, 127).trim()}...`
+                          : focusedJob.description}
                       </p>
                     )}
 

@@ -57,28 +57,31 @@ export default function ProjectInfoPage() {
   const [healthData, setHealthData] = useState(null);
   const [latency, setLatency] = useState(null);
   const [loadingHealth, setLoadingHealth] = useState(true);
-  const [healthError, setHealthError] = useState();
+  const [healthError, setHealthError] = useState(false);
 
   const fetchHealth = async () => {
     const start = Date.now();
+    const activeBase = api.defaults.baseURL.replace(/\/api\/v1\/?$/, '');
     try {
-      const res = await api.get('/health', { baseURL: 'https://nexus-api-ullk.onrender.com' });
+      const res = await api.get('/health', { baseURL: activeBase, timeout: 4000 });
       setLatency(Date.now() - start);
       setHealthData(res.data);
-      setHealthError();
+      setHealthError(false);
     } catch {
       try {
-        const localBase = api.defaults.baseURL.replace(/\/api\/v1\/?$/, '');
-        const fallbackRes = await api.get('/health', { baseURL: localBase });
+        const fallbackRes = await api.get('/health', {
+          baseURL: 'https://nexus-api-ullk.onrender.com',
+          timeout: 4000
+        });
         setLatency(Date.now() - start);
         setHealthData(fallbackRes.data);
-        setHealthError();
+        setHealthError(false);
       } catch {
         setHealthError(true);
         setHealthData(null);
       }
     } finally {
-      setLoadingHealth();
+      setLoadingHealth(false);
     }
   };
 

@@ -21,7 +21,7 @@ function AdminDashboard() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load platform overview metrics.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 

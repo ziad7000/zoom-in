@@ -65,7 +65,7 @@ function LoginPage() {
           <div className="zi-field">
             <label htmlFor="login-password" className="zi-label">
               <span>Password</span>
-              <Link to="/forgot-password" className="zi-inline-link" style={{ fontSize: 'var(--text-xs)' }}>
+              <Link to="/forgot-password" className="zi-action-link" style={{ fontSize: 'var(--text-xs)' }}>
                 Forgot password?
               </Link>
             </label>

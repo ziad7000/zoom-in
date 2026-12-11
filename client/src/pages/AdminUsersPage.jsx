@@ -47,7 +47,7 @@ function AdminUsersPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load users.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, [roleFilter, statusFilter]);
 

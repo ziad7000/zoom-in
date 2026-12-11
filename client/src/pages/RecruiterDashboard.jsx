@@ -49,7 +49,7 @@ function RecruiterDashboard() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load your published openings.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 

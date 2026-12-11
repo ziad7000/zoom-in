@@ -24,12 +24,12 @@ function JobDetailPage() {
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [applying, setApplying] = useState();
+  const [applying, setApplying] = useState(false);
   const [applicationStatus, setApplicationStatus] = useState(null);
   const [coverLetter, setCoverLetter] = useState('');
-  const [showApplyModal, setShowApplyModal] = useState();
-  const [hasApplied, setHasApplied] = useState();
-  const [generatingCoverLetter, setGeneratingCoverLetter] = useState();
+  const [showApplyModal, setShowApplyModal] = useState(false);
+  const [hasApplied, setHasApplied] = useState(false);
+  const [generatingCoverLetter, setGeneratingCoverLetter] = useState(false);
   const [coverLetterError, setCoverLetterError] = useState('');
 
   const fetchJob = useCallback(async () => {
@@ -40,7 +40,7 @@ function JobDetailPage() {
     } catch (err) {
       setError(err.response?.data?.detail || err.response?.data?.message || 'Opening not found.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, [id]);
 
@@ -70,7 +70,7 @@ function JobDetailPage() {
       await api.post(`/jobs/${id}/apply`, { coverLetter });
       setHasApplied(true);
       setApplicationStatus('pending');
-      setShowApplyModal();
+      setShowApplyModal(false);
       setCoverLetter('');
       setJob((prev) =>
         prev
@@ -87,7 +87,7 @@ function JobDetailPage() {
         err.response?.data?.detail || err.response?.data?.message || 'Please try again.'
       );
     } finally {
-      setApplying();
+      setApplying(false);
     }
   };
 
@@ -101,7 +101,7 @@ function JobDetailPage() {
     } catch (err) {
       setCoverLetterError(err.response?.data?.message || 'Could not generate a draft right now. Please try again.');
     } finally {
-      setGeneratingCoverLetter();
+      setGeneratingCoverLetter(false);
     }
   };
 

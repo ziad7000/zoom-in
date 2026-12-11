@@ -29,7 +29,7 @@ function MyApplicationsPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load your applications.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 

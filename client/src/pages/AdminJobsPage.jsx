@@ -28,7 +28,7 @@ function AdminJobsPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load platform openings.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 

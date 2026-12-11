@@ -14,7 +14,7 @@ function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(Boolean(isAuthenticated));
   const [error, setError] = useState('');
-  const [extracting, setExtracting] = useState();
+  const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState('');
 
   const fetchProfile = useCallback(async () => {
@@ -25,7 +25,7 @@ function ProfilePage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load your profile.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 
@@ -48,7 +48,7 @@ function ProfilePage() {
       setExtractError(msg);
       toast.error('Extraction failed', msg);
     } finally {
-      setExtracting();
+      setExtracting(false);
     }
   };
 
@@ -152,7 +152,7 @@ function ProfilePage() {
             <div style={{ marginTop: 'var(--space-6)', paddingTop: 'var(--space-5)', borderTop: '1px solid var(--border-subtle)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <h3 style={{ fontSize: 'var(--text-base)', fontWeight: 600 }}>Bio</h3>
-                <Link to="/profile/edit" className="zi-inline-link" style={{ fontSize: 'var(--text-xs)' }}>
+                <Link to="/profile/edit" className="zi-action-link" style={{ fontSize: 'var(--text-xs)' }}>
                   Edit bio
                 </Link>
               </div>

@@ -26,7 +26,7 @@ function AdminRecruitersPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load recruiter queue.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 

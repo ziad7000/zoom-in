@@ -425,7 +425,13 @@
 }
 
 .zi-auth-logo {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
+}
+
+.zi-auth-logo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .zi-auth-title {

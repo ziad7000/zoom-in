@@ -23,7 +23,7 @@ function RecommendedJobsPage() {
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to compute skill recommendations right now.');
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, []);
 

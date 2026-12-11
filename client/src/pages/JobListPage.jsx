@@ -70,7 +70,7 @@ function JobListPage() {
       setError(err.response?.data?.message || 'Unable to fetch open roles.');
       setJobs([]);
     } finally {
-      setLoading();
+      setLoading(false);
     }
   }, [filters, page, setSearchParams]);
 
