@@ -1,128 +1,172 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorAlert from '../components/ErrorAlert';
+import EmptyState from '../components/EmptyState';
+import PermissionNotice from '../components/PermissionNotice';
+import Modal from '../components/Modal';
+import { TableSkeleton } from '../components/Skeleton';
+import { toast } from '../utils/toast';
 
 function AdminRecruitersPage() {
+  const { user, isAuthenticated } = useAuth();
   const [recruiters, setRecruiters] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(isAuthenticated && user?.role === 'admin'));
   const [error, setError] = useState('');
   const [updating, setUpdating] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
-  useEffect(() => {
-    fetchRecruiters();
-  }, []);
-
-  const fetchRecruiters = async () => {
-    setLoading(true);
+  const fetchRecruiters = useCallback(async () => {
     try {
       const response = await api.get('/admin/users?role=recruiter');
-      setRecruiters(response.data.users);
+      setRecruiters(Array.isArray(response.data?.users) ? response.data.users : []);
+      setError('');
     } catch (err) {
-      setError('Failed to load recruiters');
+      setError(err.response?.data?.message || 'Unable to load recruiter queue.');
     } finally {
-      setLoading(false);
+      setLoading();
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'admin') {
+      Promise.resolve().then(() => fetchRecruiters());
+    }
+  }, [isAuthenticated, user?.role, fetchRecruiters]);
+
+  if (!isAuthenticated) {
+    return <PermissionNotice mode="auth" title="Sign in to review recruiters" />;
+  }
+
+  if (user?.role !== 'admin') {
+    return <PermissionNotice mode="role" title="Administrator access required" />;
+  }
 
   const updateStatus = async (userId, newStatus) => {
     setUpdating(userId);
     try {
       await api.patch(`/admin/users/${userId}/status`, { status: newStatus });
-      setRecruiters(recruiters.map(r =>
-        r._id === userId ? { ...r, status: newStatus } : r
-      ));
+      setRecruiters((prev) =>
+        prev.map((r) => (r._id === userId ? { ...r, status: newStatus } : r))
+      );
+      toast.success(newStatus === 'approved' ? 'Recruiter approved' : 'Recruiter access revoked');
     } catch (err) {
-      alert('Failed to update status');
+      toast.error('Update failed', err.response?.data?.message || 'Please try again.');
     } finally {
       setUpdating(null);
     }
   };
 
-  const deleteUser = async (userId) => {
-    if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const targetId = pendingDelete._id;
+    setUpdating(targetId);
     try {
-      await api.delete(`/admin/users/${userId}`);
-      setRecruiters(recruiters.filter(r => r._id !== userId));
+      await api.delete(`/admin/users/${targetId}`);
+      setRecruiters((prev) => prev.filter((r) => r._id !== targetId));
+      toast.success('Recruiter removed');
     } catch (err) {
-      alert('Failed to delete user');
+      toast.error('Delete failed', err.response?.data?.message || 'Please try again.');
+    } finally {
+      setUpdating(null);
+      setPendingDelete(null);
     }
   };
 
-  if (loading) return <LoadingSpinner />;
-
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
-        <div style={styles.header}>
-          <Link to="/admin/dashboard" style={styles.backBtn}>← Back to Overview</Link>
-          <span style={styles.preTitle}>EMPLOYER ONBOARDING</span>
-          <h1 style={styles.title}>Recruiter Verification Queue</h1>
-          <p style={styles.subtitle}>Audit employer applications and manage vacancy publication authorizations</p>
+    <div className="zi-page">
+      <div className="zi-container">
+        <Link to="/admin/dashboard" className="zi-back-link">
+          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+          Back to overview
+        </Link>
+
+        <div className="zi-page-header">
+          <div>
+            <h1 className="zi-page-title">Recruiter verification</h1>
+            <p className="zi-page-subtitle">
+              Approve or revoke recruiter publishing privileges across ZoomIn.
+            </p>
+          </div>
         </div>
 
-        <ErrorAlert message={error} />
+        <ErrorAlert message={error} onRetry={() => { setLoading(true); fetchRecruiters(); }} />
 
-        {recruiters.length === 0 ? (
-          <div style={styles.emptyState}>No recruiters found in the system.</div>
+        {loading ? (
+          <TableSkeleton rows={5} cols={5} />
+        ) : recruiters.length === 0 ? (
+          <EmptyState
+            icon={ShieldCheck}
+            title="No recruiter accounts found"
+            description="New employer registrations will appear here for approval."
+          />
         ) : (
-          <div style={styles.tableCard} className="table-responsive">
-            <table style={styles.table}>
+          <div className="zi-table-wrap">
+            <table className="zi-table">
               <thead>
                 <tr>
-                  <th>Employer Representative</th>
-                  <th>Contact Email</th>
-                  <th>Authorization Status</th>
+                  <th>Recruiter</th>
+                  <th>Email</th>
+                  <th>Status</th>
                   <th>Registered</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {recruiters.map(recruiter => (
+                {recruiters.map((recruiter) => (
                   <tr key={recruiter._id}>
-                    <td style={styles.nameCell}>{recruiter.name}</td>
-                    <td style={styles.emailCell}>{recruiter.email}</td>
+                    <td style={{ fontWeight: 600 }}>{recruiter.name}</td>
+                    <td style={{ color: 'var(--text-secondary)' }}>{recruiter.email}</td>
                     <td>
-                      <span style={{
-                        ...styles.statusBadge,
-                        background: recruiter.status === 'approved' ? '#ecfdf5' :
-                                   recruiter.status === 'pending' ? '#eff6ff' : '#fef2f2',
-                        border: `1px solid ${
-                          recruiter.status === 'approved' ? '#a7f3d0' :
-                          recruiter.status === 'pending' ? '#bfdbfe' : '#fecaca'
-                        }`,
-                        color: recruiter.status === 'approved' ? '#065f46' :
-                               recruiter.status === 'pending' ? '#1d4ed8' : '#991b1b'
-                      }}>
-                        {recruiter.status === 'approved' ? 'Approved' :
-                         recruiter.status === 'pending' ? 'Pending Review' : 'Rejected'}
+                      <span
+                        className={`zi-pill ${
+                          recruiter.status === 'approved'
+                            ? 'zi-pill-open'
+                            : recruiter.status === 'pending'
+                              ? 'zi-pill-warn'
+                              : 'zi-pill-danger'
+                        }`}
+                      >
+                        <span className="zi-pill-dot" aria-hidden="true" />
+                        {recruiter.status === 'approved'
+                          ? 'Approved'
+                          : recruiter.status === 'pending'
+                            ? 'Pending review'
+                            : 'Rejected'}
                       </span>
                     </td>
-                    <td style={styles.dateCell}>{new Date(recruiter.createdAt).toLocaleDateString()}</td>
+                    <td className="zi-mono zi-tabular" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                      {new Date(recruiter.createdAt).toLocaleDateString()}
+                    </td>
                     <td>
-                      <div style={styles.actionButtons}>
+                      <div className="zi-row-actions">
                         {recruiter.status === 'pending' && (
                           <button
-                            onClick={() => updateStatus(recruiter._id, 'approved')}
-                            style={styles.approveBtn}
+                            type="button"
+                            className="zi-btn zi-btn-sm zi-btn-primary"
                             disabled={updating === recruiter._id}
+                            onClick={() => updateStatus(recruiter._id, 'approved')}
                           >
                             Approve
                           </button>
                         )}
                         {recruiter.status === 'approved' && (
                           <button
-                            onClick={() => updateStatus(recruiter._id, 'rejected')}
-                            style={styles.rejectBtn}
+                            type="button"
+                            className="zi-btn zi-btn-sm zi-btn-secondary"
                             disabled={updating === recruiter._id}
+                            onClick={() => updateStatus(recruiter._id, 'rejected')}
                           >
                             Revoke
                           </button>
                         )}
                         <button
-                          onClick={() => deleteUser(recruiter._id)}
-                          style={styles.deleteBtn}
+                          type="button"
+                          className="zi-btn zi-btn-sm zi-btn-danger"
+                          disabled={updating === recruiter._id}
+                          onClick={() => setPendingDelete(recruiter)}
                         >
                           Delete
                         </button>
@@ -135,126 +179,33 @@ function AdminRecruitersPage() {
           </div>
         )}
       </div>
+
+      <Modal
+        open={Boolean(pendingDelete)}
+        onClose={() => setPendingDelete(null)}
+        title="Delete recruiter account"
+        description={
+          pendingDelete
+            ? `Permanently delete ${pendingDelete.name} (${pendingDelete.email})? This cannot be undone.`
+            : ''
+        }
+      >
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+          <button type="button" className="zi-btn zi-btn-secondary" onClick={() => setPendingDelete(null)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="zi-btn zi-btn-danger-solid"
+            disabled={updating === pendingDelete?._id}
+            onClick={confirmDelete}
+          >
+            Delete account
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    padding: '2.5rem 1.5rem 5rem',
-    position: 'relative'
-  },
-  container: {
-    maxWidth: 1100,
-    margin: '0 auto',
-    position: 'relative',
-    zIndex: 1
-  },
-  header: {
-    marginBottom: '2rem'
-  },
-  backBtn: {
-    color: '#64748b',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    display: 'inline-block',
-    marginBottom: '0.75rem'
-  },
-  preTitle: {
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    color: '#1e40af',
-    letterSpacing: '0.08em',
-    marginBottom: '0.25rem',
-    display: 'block'
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: '2rem',
-    fontWeight: '800',
-    letterSpacing: '-0.02em',
-    margin: 0
-  },
-  subtitle: {
-    color: '#64748b',
-    fontSize: '0.9rem',
-    marginTop: '0.35rem',
-    margin: 0
-  },
-  tableCard: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 10,
-    overflow: 'hidden',
-    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse',
-    textAlign: 'left',
-    fontSize: '0.85rem'
-  },
-  nameCell: {
-    fontWeight: '600',
-    color: '#0f172a'
-  },
-  emailCell: {
-    color: '#64748b'
-  },
-  statusBadge: {
-    padding: '2px 8px',
-    borderRadius: 4,
-    fontSize: '0.75rem',
-    fontWeight: '600'
-  },
-  dateCell: {
-    color: '#64748b'
-  },
-  actionButtons: {
-    display: 'flex',
-    gap: '0.5rem',
-    alignItems: 'center'
-  },
-  approveBtn: {
-    background: '#ecfdf5',
-    border: '1px solid #a7f3d0',
-    color: '#065f46',
-    padding: '4px 10px',
-    borderRadius: 4,
-    cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  rejectBtn: {
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
-    color: '#991b1b',
-    padding: '4px 10px',
-    borderRadius: 4,
-    cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  deleteBtn: {
-    background: 'transparent',
-    border: '1px solid #cbd5e1',
-    color: '#64748b',
-    padding: '4px 10px',
-    borderRadius: 4,
-    cursor: 'pointer',
-    fontSize: 12
-  },
-  emptyState: {
-    textAlign: 'center',
-    padding: '3rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 10,
-    color: '#64748b'
-  }
-};
 
 export default AdminRecruitersPage;

@@ -1,20 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bookmark } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import API from '../services/api';
-import { toast } from './Toaster';
+import { toast } from '../utils/toast';
 import Tooltip from './Tooltip';
 
 function SaveJobButton({ jobId, initialSaved = false, onToggle = null }) {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
-  const [isSaved, setIsSaved] = useState(Boolean(initialSaved));
+  const [overrideSaved, setOverrideSaved] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    setIsSaved(Boolean(initialSaved));
-  }, [initialSaved]);
+  const isSaved = overrideSaved !== null ? overrideSaved : Boolean(initialSaved);
 
   const handleSave = async (e) => {
     e.stopPropagation();
@@ -34,17 +32,17 @@ function SaveJobButton({ jobId, initialSaved = false, onToggle = null }) {
     }
 
     const previousState = isSaved;
-    setIsSaved(!previousState);
+    setOverrideSaved(!previousState);
     setLoading(true);
 
     try {
       const res = await API.post(`/jobs/${jobId}/save`);
       const nextSaved = Boolean(res.data?.saved);
-      setIsSaved(nextSaved);
+      setOverrideSaved(nextSaved);
       if (onToggle) onToggle(nextSaved);
       toast.success(nextSaved ? 'Saved opening' : 'Removed from saved');
     } catch (err) {
-      setIsSaved(previousState);
+      setOverrideSaved(previousState);
       toast.error('Could not update saved state', err.response?.data?.message || 'Please try again.');
     } finally {
       setLoading(false);

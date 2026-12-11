@@ -1,200 +1,112 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { Bookmark } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import JobCard from '../components/JobCard';
-import LoadingSpinner from '../components/LoadingSpinner';
+import ErrorAlert from '../components/ErrorAlert';
+import EmptyState from '../components/EmptyState';
+import PermissionNotice from '../components/PermissionNotice';
+import { JobGridSkeleton } from '../components/Skeleton';
 
 function SavedJobsPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(isAuthenticated && user?.role === 'jobSeeker'));
   const [error, setError] = useState('');
-  const [emptyHovered, setEmptyHovered] = useState(false);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchSavedJobs();
-    }
-  }, [isAuthenticated]);
-
-  const fetchSavedJobs = async () => {
-    setLoading(true);
+  const fetchSavedJobs = useCallback(async () => {
     try {
       const response = await api.get('/jobs/saved');
-      setJobs(Array.isArray(response.data?.jobs) ? response.data.jobs : []);
+      const list = Array.isArray(response.data?.jobs) ? response.data.jobs : [];
+      setJobs(list.map((j) => ({ ...j, isSaved: true })));
+      setError('');
     } catch (err) {
-      setError('Failed to load saved jobs');
-      console.error(err);
+      setError(err.response?.data?.message || 'Unable to load saved openings.');
     } finally {
-      setLoading(false);
+      setLoading();
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'jobSeeker') {
+      Promise.resolve().then(() => fetchSavedJobs());
+    }
+  }, [isAuthenticated, user?.role, fetchSavedJobs]);
 
   if (!isAuthenticated) {
     return (
-      <div style={styles.page}>
-        <div style={styles.container}>
-          <div style={styles.loginPrompt}>
-            <h1 style={styles.title}>Bookmarked Positions</h1>
-            <p style={{ color: '#64748b', marginTop: '0.5rem' }}>
-              Please <Link to="/login" style={{ color: '#1e40af', textDecoration: 'none', fontWeight: 600 }}>sign in</Link> to view your saved opportunities.
-            </p>
-          </div>
-        </div>
-      </div>
+      <PermissionNotice
+        mode="auth"
+        title="Sign in to view saved roles"
+        description="Bookmark openings while browsing ZoomIn to compare and apply when ready."
+      />
     );
   }
 
+  if (user?.role !== 'jobSeeker') {
+    return (
+      <PermissionNotice
+        mode="role"
+        title="Candidate workspace"
+        description="Saved roles are available on candidate accounts."
+      />
+    );
+  }
+
+  const handleUnsave = (jobId, stillSaved) => {
+    if (!stillSaved) {
+      setJobs((prev) => prev.filter((j) => j._id !== jobId));
+    }
+  };
+
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
-        <div style={styles.header}>
-          <Link to="/" style={styles.backBtn}>← Return to Explorer</Link>
-          <span style={styles.preTitle}>SAVED OPPORTUNITIES</span>
-          <h1 style={styles.title}>Bookmarked Positions</h1>
-          <p style={styles.subtitle}>Openings you have bookmarked for review and tracking</p>
+    <div className="zi-page">
+      <div className="zi-container">
+        <div className="zi-page-header">
+          <div>
+            <h1 className="zi-page-title">Saved openings</h1>
+            <p className="zi-page-subtitle zi-tabular">
+              {loading
+                ? 'Loading bookmarks...'
+                : `${jobs.length} bookmarked ${jobs.length === 1 ? 'position' : 'positions'}`}
+            </p>
+          </div>
+          <Link to="/jobs" className="zi-btn zi-btn-sm zi-btn-secondary">
+            Browse all openings
+          </Link>
         </div>
 
+        <ErrorAlert message={error} onRetry={() => { setLoading(true); fetchSavedJobs(); }} />
+
         {loading ? (
-          <LoadingSpinner />
-        ) : error ? (
-          <div style={styles.errorBox}>{error}</div>
+          <JobGridSkeleton count={4} />
         ) : jobs.length === 0 ? (
-          <div style={styles.emptyState}>
-            <h3 style={styles.emptyTitle}>No Saved Positions</h3>
-            <p style={styles.emptySub}>Click the bookmark icon on any job card to save roles to this dashboard.</p>
-            <Link
-              to="/jobs"
-              onMouseEnter={() => setEmptyHovered(true)}
-              onMouseLeave={() => setEmptyHovered(false)}
-              style={{
-                ...styles.emptyBtn,
-                ...(emptyHovered ? styles.emptyBtnHover : {})
-              }}
-            >
-              Browse Openings
-            </Link>
-          </div>
+          <EmptyState
+            icon={Bookmark}
+            title="No saved openings yet"
+            description="Select the bookmark icon on any opening to keep track of it here."
+            action={
+              <Link to="/jobs" className="zi-btn zi-btn-primary">
+                Explore open roles
+              </Link>
+            }
+          />
         ) : (
-          <>
-            <div style={styles.count}>Showing {jobs.length} bookmarked {jobs.length === 1 ? 'position' : 'positions'}</div>
-            <div style={styles.grid}>
-              {jobs.map((job, idx) => (
-                <JobCard key={job._id} job={job} index={idx} />
-              ))}
-            </div>
-          </>
+          <div className="zi-jobs-grid">
+            {jobs.map((job, idx) => (
+              <JobCard
+                key={job._id}
+                job={job}
+                index={idx}
+                onSaveToggle={(saved) => handleUnsave(job._id, saved)}
+              />
+            ))}
+          </div>
         )}
       </div>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    padding: '2.5rem 1.5rem 5rem',
-    position: 'relative'
-  },
-  container: {
-    maxWidth: 1200,
-    margin: '0 auto',
-    position: 'relative',
-    zIndex: 1
-  },
-  header: {
-    marginBottom: '2rem'
-  },
-  backBtn: {
-    color: '#64748b',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    display: 'inline-block',
-    marginBottom: '0.75rem'
-  },
-  preTitle: {
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    color: '#1e40af',
-    letterSpacing: '0.08em',
-    marginBottom: '0.25rem',
-    display: 'block'
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: '2rem',
-    fontWeight: '800',
-    letterSpacing: '-0.02em',
-    margin: 0
-  },
-  subtitle: {
-    color: '#64748b',
-    fontSize: '0.9rem',
-    marginTop: '0.35rem',
-    margin: 0
-  },
-  count: {
-    color: '#64748b',
-    fontSize: '0.875rem',
-    marginBottom: '1.25rem',
-    fontWeight: '500'
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-    gap: '1.25rem'
-  },
-  emptyState: {
-    textAlign: 'center',
-    padding: '3.5rem 2rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12,
-    color: '#64748b'
-  },
-  emptyTitle: {
-    fontSize: '1.2rem',
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: '0.5rem'
-  },
-  emptySub: {
-    fontSize: '0.9rem',
-    color: '#64748b',
-    marginBottom: '1.5rem'
-  },
-  emptyBtn: {
-    display: 'inline-block',
-    background: '#1e40af',
-    color: '#ffffff',
-    padding: '10px 22px',
-    borderRadius: 6,
-    textDecoration: 'none',
-    fontWeight: '600',
-    fontSize: '0.875rem',
-    transition: 'all 0.15s ease'
-  },
-  emptyBtnHover: {
-    background: '#1d4ed8'
-  },
-  errorBox: {
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
-    borderRadius: 8,
-    padding: '1rem',
-    color: '#991b1b',
-    textAlign: 'center'
-  },
-  loginPrompt: {
-    textAlign: 'center',
-    padding: '3rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12
-  }
-};
 
 export default SavedJobsPage;

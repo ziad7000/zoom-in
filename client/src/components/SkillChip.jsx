@@ -1,4 +1,3 @@
-import React from 'react';
 import { X } from 'lucide-react';
 
 function SkillChip({ skill, matched = false, onRemove = null }) {

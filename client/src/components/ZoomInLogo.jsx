@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * ZoomIn brand mark + wordmark.

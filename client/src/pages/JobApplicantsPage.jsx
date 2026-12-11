@@ -1,126 +1,184 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft, Users, Calendar } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorAlert from '../components/ErrorAlert';
 import CustomDropdown from '../components/CustomDropdown';
+import SkillChip from '../components/SkillChip';
+import EmptyState from '../components/EmptyState';
+import PermissionNotice from '../components/PermissionNotice';
+import { JobGridSkeleton } from '../components/Skeleton';
+import { toast } from '../utils/toast';
+
+const STATUS_OPTIONS = [
+  { value: 'pending', label: 'Under review' },
+  { value: 'shortlisted', label: 'Shortlisted' },
+  { value: 'rejected', label: 'Not selected' }
+];
 
 function JobApplicantsPage() {
   const { jobId } = useParams();
+  const { user, isAuthenticated } = useAuth();
   const [job, setJob] = useState(null);
   const [applications, setApplications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(isAuthenticated && user?.role === 'recruiter'));
   const [error, setError] = useState('');
   const [updating, setUpdating] = useState(null);
 
-  useEffect(() => {
-    fetchJobAndApplicants();
+  const fetchJobAndApplicants = useCallback(async () => {
+    try {
+      const [jobRes, appsRes] = await Promise.all([
+        api.get(`/jobs/${jobId}`),
+        api.get(`/jobs/${jobId}/applicants`)
+      ]);
+      setJob(jobRes.data?.job || null);
+      setApplications(Array.isArray(appsRes.data?.applications) ? appsRes.data.applications : []);
+      setError('');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load applicants for this opening.');
+    } finally {
+      setLoading();
+    }
   }, [jobId]);
 
-  const fetchJobAndApplicants = async () => {
-    setLoading(true);
-    try {
-      const jobRes = await api.get(`/jobs/${jobId}`);
-      setJob(jobRes.data.job);
-
-      const appsRes = await api.get(`/jobs/${jobId}/applicants`);
-      setApplications(appsRes.data.applications);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load applicants');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'recruiter') {
+      Promise.resolve().then(() => fetchJobAndApplicants());
     }
-  };
+  }, [isAuthenticated, user?.role, fetchJobAndApplicants]);
+
+  if (!isAuthenticated) {
+    return <PermissionNotice mode="auth" title="Sign in to review applicants" />;
+  }
+
+  if (user?.role !== 'recruiter') {
+    return <PermissionNotice mode="role" title="Recruiter access required" />;
+  }
 
   const updateStatus = async (applicationId, newStatus) => {
     setUpdating(applicationId);
     try {
       await api.patch(`/applications/${applicationId}/status`, { status: newStatus });
-      setApplications(applications.map(app =>
-        app._id === applicationId ? { ...app, status: newStatus } : app
-      ));
+      setApplications((prev) =>
+        prev.map((app) => (app._id === applicationId ? { ...app, status: newStatus } : app))
+      );
+      toast.success('Applicant status updated');
     } catch (err) {
-      alert('Failed to update status');
+      toast.error('Update failed', err.response?.data?.message || 'Please try again.');
     } finally {
       setUpdating(null);
     }
   };
 
-  if (loading) return <LoadingSpinner />;
-  if (error) return <ErrorAlert message={error} />;
-  if (!job) return <ErrorAlert message="Job not found" />;
-
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
-        <div style={styles.header}>
-          <Link to="/recruiter/dashboard" style={styles.backBtn}>← Back to Console</Link>
-          <span style={styles.preTitle}>CANDIDATE PIPELINE</span>
-          <h1 style={styles.title}>Applicants for {job.title}</h1>
-          <p style={styles.subtitle}>
-            {applications.length} candidate {applications.length === 1 ? 'submission' : 'submissions'} on file for {job.company}
-          </p>
+    <div className="zi-page">
+      <div className="zi-container-reading">
+        <Link to="/recruiter/dashboard" className="zi-back-link">
+          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+          Back to dashboard
+        </Link>
+
+        <div className="zi-page-header">
+          <div>
+            <h1 className="zi-page-title">
+              {job ? `Applicants for ${job.title}` : 'Applicants'}
+            </h1>
+            <p className="zi-page-subtitle zi-tabular">
+              {loading
+                ? 'Loading candidate submissions...'
+                : `${applications.length} ${applications.length === 1 ? 'submission' : 'submissions'}${job?.company ? ` at ${job.company}` : ''}`}
+            </p>
+          </div>
         </div>
 
-        {applications.length === 0 ? (
-          <div style={styles.emptyState}>
-            <h3 style={styles.emptyTitle}>No Submissions Received Yet</h3>
-            <p style={styles.emptySubtitle}>Candidate applications submitted for this opening will appear here.</p>
-          </div>
+        <ErrorAlert message={error} onRetry={() => { setLoading(true); fetchJobAndApplicants(); }} />
+
+        {loading ? (
+          <JobGridSkeleton count={3} />
+        ) : applications.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="No applications received yet"
+            description="Candidate submissions for this opening will appear here automatically."
+          />
         ) : (
-          <div style={styles.applicantsList}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             {applications.map((app, idx) => (
-              <div
+              <article
                 key={app._id}
-                style={{
-                  ...styles.applicantCard,
-                  animation: 'slideUp 0.35s ease both',
-                  animationDelay: `${Math.min(idx * 0.04, 0.3)}s`
-                }}
+                className="zi-surface-padded zi-stagger-item"
+                style={{ '--stagger-i': idx }}
               >
-                <div style={styles.applicantHeader}>
-                  <div style={styles.avatar}>
-                    {app.user?.name?.charAt(0).toUpperCase() || 'C'}
-                  </div>
-                  <div style={styles.applicantInfo}>
-                    <h3 style={styles.applicantName}>{app.user?.name}</h3>
-                    <p style={styles.applicantEmail}>{app.user?.email}</p>
-                    <div style={styles.skillsContainer}>
-                      {app.user?.skills?.slice(0, 5).map((skill, i) => (
-                        <span key={i} style={styles.skillChip}>{skill}</span>
-                      ))}
-                      {app.user?.skills?.length > 5 && (
-                        <span style={styles.skillMore}>+{app.user.skills.length - 5}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', minWidth: 0 }}>
+                    <div className="zi-company-mark" aria-hidden="true">
+                      {app.user?.name?.charAt(0).toUpperCase() || 'C'}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+                        {app.user?.name || 'Candidate'}
+                      </h2>
+                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', wordBreak: 'break-word' }}>
+                        {app.user?.email}
+                      </p>
+                      {Array.isArray(app.user?.skills) && app.user.skills.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.6rem' }}>
+                          {app.user.skills.slice(0, 6).map((skill, i) => (
+                            <SkillChip key={`${skill}-${i}`} skill={skill} />
+                          ))}
+                          {app.user.skills.length > 6 && (
+                            <span className="zi-skill-tag zi-tabular">+{app.user.skills.length - 6}</span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
-                  <div style={styles.statusSection}>
+
+                  <div style={{ minWidth: 185 }}>
                     <CustomDropdown
-                      options={[
-                        { value: 'pending', label: 'Under Review' },
-                        { value: 'shortlisted', label: 'Shortlisted' },
-                        { value: 'rejected', label: 'Archived' },
-                      ]}
+                      label="Review status"
+                      options={STATUS_OPTIONS}
                       value={app.status}
                       onChange={(e) => updateStatus(app._id, e.target.value)}
-                      minWidth={160}
                     />
-                    {updating === app._id && <span style={styles.updatingText}>Updating...</span>}
+                    {updating === app._id && (
+                      <span style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                        Saving...
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {app.coverLetter && (
-                  <div style={styles.coverLetter}>
-                    <h4 style={styles.coverLetterTitle}>Cover Statement / Interest Note</h4>
-                    <p style={styles.coverLetterText}>{app.coverLetter}</p>
+                  <div
+                    style={{
+                      marginTop: 'var(--space-4)',
+                      padding: 'var(--space-4)',
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-subtle)',
+                      borderRadius: 'var(--radius-control)'
+                    }}
+                  >
+                    <h3 style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                      Cover letter
+                    </h3>
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', whiteSpace: 'pre-line' }}>
+                      {app.coverLetter}
+                    </p>
                   </div>
                 )}
 
-                <div style={styles.metaFooter}>
-                  <span>Applied on {new Date(app.appliedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                <div style={{ marginTop: 'var(--space-4)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }} className="zi-tabular">
+                  <Calendar size={13} strokeWidth={1.75} aria-hidden="true" />
+                  Submitted{' '}
+                  {new Date(app.appliedAt || app.createdAt).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                  })}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}
@@ -128,176 +186,5 @@ function JobApplicantsPage() {
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    padding: '2.5rem 1.5rem 5rem',
-    position: 'relative'
-  },
-  container: {
-    maxWidth: 920,
-    margin: '0 auto',
-    position: 'relative',
-    zIndex: 1
-  },
-  header: {
-    marginBottom: '2rem'
-  },
-  backBtn: {
-    color: '#64748b',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    display: 'inline-block',
-    marginBottom: '0.75rem'
-  },
-  preTitle: {
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    color: '#1e40af',
-    letterSpacing: '0.08em',
-    marginBottom: '0.25rem',
-    display: 'block'
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: '1.85rem',
-    fontWeight: '800',
-    letterSpacing: '-0.02em',
-    margin: 0
-  },
-  subtitle: {
-    color: '#64748b',
-    fontSize: '0.9rem',
-    marginTop: '0.35rem',
-    margin: 0
-  },
-  applicantsList: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1.25rem'
-  },
-  applicantCard: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 10,
-    padding: '1.75rem',
-    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
-  },
-  applicantHeader: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '1.25rem',
-    flexWrap: 'wrap'
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    background: '#1e40af',
-    borderRadius: 8,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: 20,
-    fontWeight: 700,
-    color: '#ffffff',
-    flexShrink: 0
-  },
-  applicantInfo: {
-    flex: 1,
-    minWidth: '220px'
-  },
-  applicantName: {
-    color: '#0f172a',
-    fontSize: '1.15rem',
-    fontWeight: '700',
-    margin: '0 0 0.2rem 0'
-  },
-  applicantEmail: {
-    color: '#64748b',
-    fontSize: '0.85rem',
-    margin: '0 0 0.65rem 0'
-  },
-  skillsContainer: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '4px'
-  },
-  skillChip: {
-    background: '#f1f5f9',
-    border: '1px solid #e2e8f0',
-    color: '#334155',
-    padding: '2px 8px',
-    borderRadius: 4,
-    fontSize: '0.725rem',
-    fontWeight: '500'
-  },
-  skillMore: {
-    color: '#64748b',
-    fontSize: '0.725rem',
-    padding: '2px 4px'
-  },
-  statusSection: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: '4px'
-  },
-  updatingText: {
-    fontSize: '0.725rem',
-    color: '#1e40af'
-  },
-  coverLetter: {
-    background: '#f8fafc',
-    border: '1px solid #e2e8f0',
-    borderRadius: 8,
-    padding: '1rem',
-    marginTop: '1.25rem'
-  },
-  coverLetterTitle: {
-    color: '#0f172a',
-    fontSize: '0.8rem',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-    marginBottom: '0.4rem',
-    margin: 0
-  },
-  coverLetterText: {
-    color: '#334155',
-    fontSize: '0.875rem',
-    lineHeight: '1.6',
-    whiteSpace: 'pre-wrap',
-    marginTop: '0.35rem',
-    margin: 0
-  },
-  metaFooter: {
-    marginTop: '1rem',
-    paddingTop: '0.75rem',
-    borderTop: '1px solid #f1f5f9',
-    color: '#64748b',
-    fontSize: '0.8rem'
-  },
-  emptyState: {
-    textAlign: 'center',
-    padding: '3.5rem 2rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12,
-    color: '#64748b'
-  },
-  emptyTitle: {
-    fontSize: '1.2rem',
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: '0.5rem'
-  },
-  emptySubtitle: {
-    fontSize: '0.9rem',
-    color: '#64748b'
-  }
-};
 
 export default JobApplicantsPage;

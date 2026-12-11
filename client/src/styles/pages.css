@@ -1,0 +1,716 @@
+/* ==========================================================================
+   ZoomIn Page-Level Layouts (Marketing, Auth, Jobs, Profile, Recruiter, Admin)
+   ========================================================================== */
+
+/* ---------- Home: Split Hero + ZoomIn Optical Focus Frame ---------- */
+.zi-hero {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding-block: var(--space-10) var(--space-10);
+}
+
+.zi-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: var(--space-10);
+  align-items: center;
+}
+
+.zi-hero-title {
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.zi-hero-accent {
+  color: var(--accent);
+}
+
+.zi-hero-lead {
+  margin-top: var(--space-4);
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
+  line-height: var(--leading-relaxed);
+  max-width: 54ch;
+}
+
+.zi-hero-actions {
+  margin-top: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Inline Hero Search Console */
+.zi-search-bar {
+  margin-top: var(--space-8);
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.9fr auto;
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-4);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+}
+
+.zi-search-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.zi-search-label {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.zi-category-row {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.zi-cat-tab {
+  min-height: 36px;
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+@media (max-width: 768px) {
+  .zi-cat-tab {
+    min-height: 44px;
+    font-size: var(--text-sm);
+  }
+}
+
+.zi-cat-tab[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+/* Signature Detail: Optical Focus Frame (Home Hero Right Column) */
+.zi-focus-frame {
+  position: relative;
+  padding: var(--space-5);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-md);
+}
+
+/* Viewfinder corner brackets */
+.zi-bracket {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--accent);
+  border-style: solid;
+  pointer-events: none;
+  transition: transform 280ms var(--ease-out);
+}
+
+.zi-bracket-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
+.zi-bracket-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; border-radius: 0 3px 0 0; }
+.zi-bracket-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
+.zi-bracket-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-radius: 0 0 0 3px; }
+
+.zi-focus-frame[data-zoomed="true"] .zi-bracket-tl { transform: translate(-3px, -3px); }
+.zi-focus-frame[data-zoomed="true"] .zi-bracket-tr { transform: translate(3px, -3px); }
+.zi-focus-frame[data-zoomed="true"] .zi-bracket-br { transform: translate(3px, 3px); }
+.zi-focus-frame[data-zoomed="true"] .zi-bracket-bl { transform: translate(-3px, 3px); }
+
+.zi-focus-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.zi-focus-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.zi-focus-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: var(--space-4);
+}
+
+.zi-focus-lens-panel {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--border-default);
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+  transition: clip-path 320ms var(--ease-out), opacity 220ms var(--ease-out);
+}
+
+.zi-focus-lens-panel[data-collapsed="true"] {
+  clip-path: inset(0 0 100% 0);
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  border-top-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.zi-focus-footer {
+  margin-top: var(--space-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 960px) {
+  .zi-hero {
+    padding-block: var(--space-6) var(--space-8);
+  }
+  .zi-hero-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+  .zi-search-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Home Sections (Varied Layout Families) ---------- */
+.zi-section {
+  padding-block: var(--space-12);
+}
+
+.zi-section-alt {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.zi-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+}
+
+.zi-section-title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.zi-section-sub {
+  margin-top: 0.35rem;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.zi-jobs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .zi-jobs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Workflow Timeline (Asymmetric 2-Track Layout — Not Icon Cards) */
+.zi-timeline-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.zi-timeline-track {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.zi-timeline-track-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  padding-bottom: var(--space-3);
+  border-bottom: 2px solid var(--text-primary);
+}
+
+.zi-timeline-track-title-accent {
+  border-bottom-color: var(--accent);
+}
+
+.zi-timeline-step {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.zi-timeline-step:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.zi-step-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent);
+  padding-top: 2px;
+}
+
+.zi-step-heading {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.zi-step-desc {
+  margin-top: 0.3rem;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: var(--leading-normal);
+}
+
+@media (max-width: 768px) {
+  .zi-timeline-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+}
+
+/* Compact Architecture Callout Band */
+.zi-arch-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  padding: var(--space-6) var(--space-8);
+  background: var(--bg-inverse);
+  color: var(--text-inverse);
+  border-radius: var(--radius-card);
+}
+
+.zi-arch-band h2 {
+  color: #FFFFFF;
+  font-size: var(--text-xl);
+}
+
+.zi-arch-band p {
+  margin-top: 0.35rem;
+  color: #D2D6D3;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .zi-arch-band {
+    padding: var(--space-5);
+  }
+}
+
+/* ---------- Pagination & Active Filter Chips ---------- */
+.zi-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: var(--space-4);
+}
+
+.zi-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0.25rem 0.65rem;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-control);
+  color: var(--accent-ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .zi-filter-chip {
+    min-height: 40px;
+  }
+}
+
+.zi-pagination {
+  margin-top: var(--space-8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ---------- Auth Pages ---------- */
+.zi-auth-page {
+  min-height: calc(100vh - var(--nav-height) - 180px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-10) var(--space-4);
+}
+
+.zi-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-8);
+}
+
+@media (max-width: 480px) {
+  .zi-auth-card {
+    padding: var(--space-6) var(--space-4);
+  }
+}
+
+.zi-auth-logo {
+  margin-bottom: var(--space-6);
+}
+
+.zi-auth-title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.zi-auth-subtitle {
+  margin-top: 0.35rem;
+  margin-bottom: var(--space-6);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.zi-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.zi-role-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.zi-role-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-height: 64px;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out);
+}
+
+.zi-role-btn:active {
+  transform: scale(0.98);
+}
+
+.zi-role-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.zi-auth-foot {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* ---------- Job Detail 2-Column Editorial Layout ---------- */
+.zi-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.75fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.zi-detail-header {
+  view-transition-name: zoomin-job-focus;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.zi-detail-rail {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--space-6));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.zi-spec-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.zi-spec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.zi-spec-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.zi-spec-value {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.zi-req-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.zi-req-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+@media (max-width: 900px) {
+  .zi-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .zi-detail-rail {
+    position: static;
+  }
+}
+
+/* ---------- High-Density Stats Strip (Plain Layout + Hairline Dividers) ---------- */
+.zi-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: var(--space-6);
+}
+
+.zi-kpi-cell {
+  padding: var(--space-5);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.zi-kpi-cell:last-child {
+  border-right: none;
+}
+
+.zi-kpi-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.zi-kpi-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.zi-kpi-value-accent {
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .zi-kpi-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .zi-kpi-cell {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .zi-kpi-cell:nth-child(even) {
+    border-right: none;
+  }
+}
+
+/* ---------- Filter Toolbar (Jobs, Admin, Recruiter) ---------- */
+.zi-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  margin-bottom: var(--space-6);
+}
+
+.zi-toolbar-grow {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.zi-toolbar-fixed {
+  flex: 0 1 190px;
+  min-width: 150px;
+}
+
+@media (max-width: 640px) {
+  .zi-toolbar-fixed,
+  .zi-toolbar-grow {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+}
+
+/* ---------- Form 2-Column Grid ---------- */
+.zi-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .zi-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Profile Layout ---------- */
+.zi-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .zi-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Project Docs / Architecture Brief ---------- */
+.zi-adr-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.zi-adr-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.zi-adr-row:last-child {
+  border-bottom: none;
+}
+
+.zi-adr-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-tag);
+  padding: 0.2rem 0.5rem;
+  height: fit-content;
+  width: fit-content;
+}
+
+@media (max-width: 640px) {
+  .zi-adr-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+}
+
+/* Responsive Admin/Recruiter Action Row */
+.zi-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}

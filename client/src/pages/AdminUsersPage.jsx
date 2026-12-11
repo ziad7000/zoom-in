@@ -1,364 +1,254 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, Users } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorAlert from '../components/ErrorAlert';
 import CustomDropdown from '../components/CustomDropdown';
+import EmptyState from '../components/EmptyState';
+import PermissionNotice from '../components/PermissionNotice';
+import Modal from '../components/Modal';
+import { TableSkeleton } from '../components/Skeleton';
+import { toast } from '../utils/toast';
+
+const ROLE_OPTIONS = [
+  { value: 'all', label: 'All roles' },
+  { value: 'jobSeeker', label: 'Candidates' },
+  { value: 'recruiter', label: 'Recruiters' },
+  { value: 'admin', label: 'Admins' }
+];
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'rejected', label: 'Rejected' }
+];
 
 function AdminUsersPage() {
-    const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [updating, setUpdating] = useState(null);
-    const [roleFilter, setRoleFilter] = useState('all');
-    const [statusFilter, setStatusFilter] = useState('all');
+  const { user, isAuthenticated } = useAuth();
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(Boolean(isAuthenticated && user?.role === 'admin'));
+  const [error, setError] = useState('');
+  const [updating, setUpdating] = useState(null);
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [pendingDelete, setPendingDelete] = useState(null);
 
-    useEffect(() => {
-        fetchUsers();
-    }, [roleFilter, statusFilter]);
-
-    const fetchUsers = async () => {
-        setLoading(true);
-        try {
-            let url = '/admin/users?';
-            if (roleFilter !== 'all') url += `role=${roleFilter}&`;
-            if (statusFilter !== 'all') url += `status=${statusFilter}&`;
-            const response = await api.get(url);
-            setUsers(response.data.users);
-        } catch (err) {
-            setError('Failed to load users');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const updateStatus = async (userId, newStatus) => {
-        setUpdating(userId);
-        try {
-            await api.patch(`/admin/users/${userId}/status`, { status: newStatus });
-            setUsers(users.map(u =>
-                u._id === userId ? { ...u, status: newStatus } : u
-            ));
-        } catch (err) {
-            alert('Failed to update status');
-        } finally {
-            setUpdating(null);
-        }
-    };
-
-    const deleteUser = async (userId) => {
-        if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
-        try {
-            await api.delete(`/admin/users/${userId}`);
-            setUsers(users.filter(u => u._id !== userId));
-        } catch (err) {
-            alert('Failed to delete user');
-        }
-    };
-
-    if (loading) return <LoadingSpinner />;
-
-    return (
-        <div style={styles.page}>
-            <div style={styles.container}>
-                <div style={styles.header}>
-                    <Link to="/admin/dashboard" style={styles.backBtn}>← Back to Overview</Link>
-                    <span style={styles.preTitle}>DIRECTORY GOVERNANCE</span>
-                    <h1 style={styles.title}>User Management</h1>
-                    <p style={styles.subtitle}>Audit candidate and recruiter profiles, modify system roles, and revoke platform access</p>
-                </div>
-
-                <ErrorAlert message={error} />
-
-                {/* Filters */}
-                <div style={styles.filtersCard}>
-                    <div style={styles.filterGroup}>
-                        <label style={styles.filterLabel}>Filter by Role</label>
-                        <CustomDropdown
-                            options={[
-                                { value: 'all', label: 'All Roles' },
-                                { value: 'jobSeeker', label: 'Candidates' },
-                                { value: 'recruiter', label: 'Recruiters' },
-                                { value: 'admin', label: 'Admins' }
-                            ]}
-                            value={roleFilter}
-                            onChange={(e) => setRoleFilter(e.target.value)}
-                            minWidth={160}
-                        />
-                    </div>
-                    <div style={styles.filterGroup}>
-                        <label style={styles.filterLabel}>Filter by Status</label>
-                        <CustomDropdown
-                            options={[
-                                { value: 'all', label: 'All Statuses' },
-                                { value: 'approved', label: 'Approved' },
-                                { value: 'pending', label: 'Pending' },
-                                { value: 'rejected', label: 'Rejected' }
-                            ]}
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                            minWidth={160}
-                        />
-                    </div>
-                </div>
-
-                {users.length === 0 ? (
-                    <div style={styles.emptyState}>No users match the selected filters.</div>
-                ) : (
-                    <div style={styles.tableCard} className="table-responsive">
-                        <table style={styles.table}>
-                            <thead>
-                                <tr>
-                                    <th>User</th>
-                                    <th>Email</th>
-                                    <th>Role</th>
-                                    <th>Status</th>
-                                    <th>Created</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {users.map(u => (
-                                    <tr key={u._id}>
-                                        <td style={styles.nameCell}>
-                                            <div style={styles.userCellGroup}>
-                                                <div style={styles.tableAvatar}>
-                                                    {u.name?.charAt(0).toUpperCase() || 'U'}
-                                                </div>
-                                                <span style={styles.userNameText}>{u.name}</span>
-                                            </div>
-                                        </td>
-                                        <td style={styles.emailCell}>{u.email}</td>
-                                        <td>
-                                            <span style={styles.roleTag}>{u.role}</span>
-                                        </td>
-                                        <td>
-                                            <span style={{
-                                                ...styles.statusBadge,
-                                                background: u.status === 'approved' ? '#ecfdf5' :
-                                                           u.status === 'pending' ? '#eff6ff' : '#fef2f2',
-                                                border: `1px solid ${
-                                                    u.status === 'approved' ? '#a7f3d0' :
-                                                    u.status === 'pending' ? '#bfdbfe' : '#fecaca'
-                                                }`,
-                                                color: u.status === 'approved' ? '#065f46' :
-                                                       u.status === 'pending' ? '#1d4ed8' : '#991b1b'
-                                            }}>
-                                                {u.status}
-                                            </span>
-                                        </td>
-                                        <td style={styles.dateCell}>{new Date(u.createdAt).toLocaleDateString()}</td>
-                                        <td>
-                                            <div style={styles.actionButtons}>
-                                                {u.role === 'recruiter' && u.status === 'pending' && (
-                                                    <button
-                                                        onClick={() => updateStatus(u._id, 'approved')}
-                                                        style={styles.approveBtn}
-                                                        disabled={updating === u._id}
-                                                    >
-                                                        Approve
-                                                    </button>
-                                                )}
-                                                {u.role === 'recruiter' && u.status === 'approved' && (
-                                                    <button
-                                                        onClick={() => updateStatus(u._id, 'rejected')}
-                                                        style={styles.rejectBtn}
-                                                        disabled={updating === u._id}
-                                                    >
-                                                        Revoke
-                                                    </button>
-                                                )}
-                                                <button
-                                                    onClick={() => deleteUser(u._id)}
-                                                    style={styles.deleteBtn}
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-}
-
-const styles = {
-    page: {
-        minHeight: '100vh',
-        background: '#f8fafc',
-        padding: '2.5rem 1.5rem 5rem',
-        position: 'relative'
-    },
-    container: {
-        maxWidth: 1100,
-        margin: '0 auto',
-        position: 'relative',
-        zIndex: 1
-    },
-    header: {
-        marginBottom: '2rem'
-    },
-    backBtn: {
-        color: '#64748b',
-        textDecoration: 'none',
-        fontSize: '0.85rem',
-        fontWeight: '600',
-        display: 'inline-block',
-        marginBottom: '0.75rem'
-    },
-    preTitle: {
-        fontSize: '0.725rem',
-        fontWeight: '700',
-        color: '#1e40af',
-        letterSpacing: '0.08em',
-        marginBottom: '0.25rem',
-        display: 'block'
-    },
-    title: {
-        color: '#0f172a',
-        fontSize: '2rem',
-        fontWeight: '800',
-        letterSpacing: '-0.02em',
-        margin: 0
-    },
-    subtitle: {
-        color: '#64748b',
-        fontSize: '0.9rem',
-        marginTop: '0.35rem',
-        margin: 0
-    },
-    filtersCard: {
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 10,
-        padding: '1.25rem',
-        display: 'flex',
-        gap: '1.5rem',
-        marginBottom: '1.5rem',
-        flexWrap: 'wrap',
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
-    },
-    filterGroup: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '4px'
-    },
-    filterLabel: {
-        color: '#64748b',
-        fontSize: '0.725rem',
-        fontWeight: '700',
-        textTransform: 'uppercase'
-    },
-    tableCard: {
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 10,
-        overflow: 'hidden',
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
-    },
-    table: {
-        width: '100%',
-        borderCollapse: 'collapse',
-        textAlign: 'left',
-        fontSize: '0.85rem'
-    },
-    nameCell: {
-        fontWeight: '600',
-        color: '#0f172a'
-    },
-    userCellGroup: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.65rem'
-    },
-    tableAvatar: {
-        width: 28,
-        height: 28,
-        borderRadius: 6,
-        background: '#f1f5f9',
-        border: '1px solid #e2e8f0',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: '700',
-        fontSize: '0.75rem',
-        color: '#0f172a'
-    },
-    userNameText: {
-        color: '#0f172a',
-        fontWeight: '600'
-    },
-    emailCell: {
-        color: '#64748b'
-    },
-    roleTag: {
-        background: '#f1f5f9',
-        border: '1px solid #e2e8f0',
-        padding: '2px 8px',
-        borderRadius: 4,
-        fontSize: '0.75rem',
-        color: '#334155',
-        fontWeight: '600',
-        textTransform: 'capitalize'
-    },
-    statusBadge: {
-        padding: '2px 8px',
-        borderRadius: 4,
-        fontSize: '0.75rem',
-        fontWeight: '600',
-        textTransform: 'capitalize'
-    },
-    dateCell: {
-        color: '#64748b'
-    },
-    actionButtons: {
-        display: 'flex',
-        gap: '0.5rem',
-        alignItems: 'center'
-    },
-    approveBtn: {
-        background: '#ecfdf5',
-        border: '1px solid #a7f3d0',
-        color: '#065f46',
-        padding: '4px 10px',
-        borderRadius: 4,
-        cursor: 'pointer',
-        fontSize: 12,
-        fontWeight: '600'
-    },
-    rejectBtn: {
-        background: '#fef2f2',
-        border: '1px solid #fecaca',
-        color: '#991b1b',
-        padding: '4px 10px',
-        borderRadius: 4,
-        cursor: 'pointer',
-        fontSize: 12,
-        fontWeight: '600'
-    },
-    deleteBtn: {
-        background: 'transparent',
-        border: '1px solid #cbd5e1',
-        color: '#64748b',
-        padding: '4px 10px',
-        borderRadius: 4,
-        cursor: 'pointer',
-        fontSize: 12,
-        fontWeight: '500'
-    },
-    emptyState: {
-        textAlign: 'center',
-        padding: '3rem',
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 10,
-        color: '#64748b'
+  const fetchUsers = useCallback(async () => {
+    try {
+      const params = new URLSearchParams();
+      if (roleFilter !== 'all') params.append('role', roleFilter);
+      if (statusFilter !== 'all') params.append('status', statusFilter);
+      const query = params.toString();
+      const response = await api.get(`/admin/users${query ? `?${query}` : ''}`);
+      setUsers(Array.isArray(response.data?.users) ? response.data.users : []);
+      setError('');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load users.');
+    } finally {
+      setLoading();
     }
-};
+  }, [roleFilter, statusFilter]);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'admin') {
+      Promise.resolve().then(() => fetchUsers());
+    }
+  }, [isAuthenticated, user?.role, fetchUsers]);
+
+  if (!isAuthenticated) {
+    return <PermissionNotice mode="auth" title="Sign in to manage users" />;
+  }
+
+  if (user?.role !== 'admin') {
+    return <PermissionNotice mode="role" title="Administrator access required" />;
+  }
+
+  const updateStatus = async (userId, newStatus) => {
+    setUpdating(userId);
+    try {
+      await api.patch(`/admin/users/${userId}/status`, { status: newStatus });
+      setUsers((prev) => prev.map((u) => (u._id === userId ? { ...u, status: newStatus } : u)));
+      toast.success('Account status updated');
+    } catch (err) {
+      toast.error('Update failed', err.response?.data?.message || 'Please try again.');
+    } finally {
+      setUpdating(null);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const targetId = pendingDelete._id;
+    setUpdating(targetId);
+    try {
+      await api.delete(`/admin/users/${targetId}`);
+      setUsers((prev) => prev.filter((u) => u._id !== targetId));
+      toast.success('User removed');
+    } catch (err) {
+      toast.error('Delete failed', err.response?.data?.message || 'Please try again.');
+    } finally {
+      setUpdating(null);
+      setPendingDelete(null);
+    }
+  };
+
+  return (
+    <div className="zi-page">
+      <div className="zi-container">
+        <Link to="/admin/dashboard" className="zi-back-link">
+          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+          Back to overview
+        </Link>
+
+        <div className="zi-page-header">
+          <div>
+            <h1 className="zi-page-title">Users</h1>
+            <p className="zi-page-subtitle zi-tabular">
+              {loading ? 'Loading directory...' : `${users.length} accounts shown`}
+            </p>
+          </div>
+        </div>
+
+        <ErrorAlert message={error} onRetry={() => { setLoading(true); fetchUsers(); }} />
+
+        <div className="zi-toolbar">
+          <div className="zi-toolbar-fixed">
+            <CustomDropdown
+              id="admin-role-filter"
+              label="Role"
+              options={ROLE_OPTIONS}
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+            />
+          </div>
+          <div className="zi-toolbar-fixed">
+            <CustomDropdown
+              id="admin-status-filter"
+              label="Status"
+              options={STATUS_OPTIONS}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <TableSkeleton rows={6} cols={6} />
+        ) : users.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="No users match these filters"
+            description="Reset the role or status filter to view all accounts."
+          />
+        ) : (
+          <div className="zi-table-wrap">
+            <table className="zi-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u._id}>
+                    <td style={{ fontWeight: 600 }}>{u.name}</td>
+                    <td style={{ color: 'var(--text-secondary)' }}>{u.email}</td>
+                    <td>
+                      <span className="zi-pill" style={{ textTransform: 'capitalize' }}>
+                        {u.role === 'jobSeeker' ? 'Candidate' : u.role}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className={`zi-pill ${
+                          u.status === 'approved'
+                            ? 'zi-pill-open'
+                            : u.status === 'pending'
+                              ? 'zi-pill-warn'
+                              : 'zi-pill-danger'
+                        }`}
+                        style={{ textTransform: 'capitalize' }}
+                      >
+                        <span className="zi-pill-dot" aria-hidden="true" />
+                        {u.status}
+                      </span>
+                    </td>
+                    <td className="zi-mono zi-tabular" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                      {new Date(u.createdAt).toLocaleDateString()}
+                    </td>
+                    <td>
+                      <div className="zi-row-actions">
+                        {u.role === 'recruiter' && u.status === 'pending' && (
+                          <button
+                            type="button"
+                            className="zi-btn zi-btn-sm zi-btn-primary"
+                            disabled={updating === u._id}
+                            onClick={() => updateStatus(u._id, 'approved')}
+                          >
+                            Approve
+                          </button>
+                        )}
+                        {u.role === 'recruiter' && u.status === 'approved' && (
+                          <button
+                            type="button"
+                            className="zi-btn zi-btn-sm zi-btn-secondary"
+                            disabled={updating === u._id}
+                            onClick={() => updateStatus(u._id, 'rejected')}
+                          >
+                            Revoke
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="zi-btn zi-btn-sm zi-btn-danger"
+                          disabled={updating === u._id}
+                          onClick={() => setPendingDelete(u)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <Modal
+        open={Boolean(pendingDelete)}
+        onClose={() => setPendingDelete(null)}
+        title="Delete user account"
+        description={
+          pendingDelete
+            ? `Permanently delete ${pendingDelete.name} (${pendingDelete.email})? This cannot be undone.`
+            : ''
+        }
+      >
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+          <button type="button" className="zi-btn zi-btn-secondary" onClick={() => setPendingDelete(null)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="zi-btn zi-btn-danger-solid"
+            disabled={updating === pendingDelete?._id}
+            onClick={confirmDelete}
+          >
+            Delete account
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
 
 export default AdminUsersPage;

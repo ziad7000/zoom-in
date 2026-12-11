@@ -1,311 +1,186 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Search,
+  MapPin,
+  Briefcase,
+  Focus,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  ZoomIn as ZoomInIcon,
+  ZoomOut as ZoomOutIcon
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import JobCard from '../components/JobCard';
 import CustomDropdown from '../components/CustomDropdown';
-import { useInView } from '../hooks/useInView';
+import CategoryBadge from '../components/CategoryBadge';
+import ErrorAlert from '../components/ErrorAlert';
+import EmptyState from '../components/EmptyState';
+import { JobGridSkeleton } from '../components/Skeleton';
+import { navigateWithTransition } from '../utils/viewTransition';
 
-function SkeletonCard() {
-  return (
-    <div style={styles.skeletonCard}>
-      <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'center' }}>
-        <div style={styles.skeletonAvatar} />
-        <div style={{ flex: 1 }}>
-          <div style={{ ...styles.skeletonLine, width: '60%', height: '16px', marginBottom: '8px' }} />
-          <div style={{ ...styles.skeletonLine, width: '35%', height: '12px' }} />
-        </div>
-      </div>
-      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
-        <div style={{ ...styles.skeletonLine, width: '70px', height: '20px', borderRadius: '4px' }} />
-        <div style={{ ...styles.skeletonLine, width: '90px', height: '20px', borderRadius: '4px' }} />
-        <div style={{ ...styles.skeletonLine, width: '60px', height: '20px', borderRadius: '4px' }} />
-      </div>
-    </div>
-  );
-}
+const CATEGORIES = [
+  { id: 'All', label: 'All roles' },
+  { id: 'Backend', label: 'Backend' },
+  { id: 'Frontend', label: 'Frontend' },
+  { id: 'AI/ML', label: 'AI & ML' },
+  { id: 'DevOps', label: 'DevOps' },
+  { id: 'Data Engineering', label: 'Data Engineering' }
+];
+
+const TYPE_OPTIONS = [
+  { value: '', label: 'All types' },
+  { value: 'full-time', label: 'Full-time' },
+  { value: 'part-time', label: 'Part-time' },
+  { value: 'internship', label: 'Internship' }
+];
+
+const CANDIDATE_STEPS = [
+  {
+    num: '01',
+    title: 'Build a structured skill profile',
+    desc: 'Write your engineering bio once and run Hugging Face NLP extraction to turn plain text into searchable skills.'
+  },
+  {
+    num: '02',
+    title: 'Rank roles by semantic skill match',
+    desc: 'Cosine similarity compares your skills against role requirements so high-fit positions surface immediately.'
+  },
+  {
+    num: '03',
+    title: 'Apply with live slot transparency',
+    desc: 'Every posting displays exact open slots. Atomic database reservation prevents oversubscription during bursts.'
+  }
+];
+
+const RECRUITER_STEPS = [
+  {
+    num: '01',
+    title: 'Publish verified engineering roles',
+    desc: 'Define required competencies, compensation, and exact slot capacity. Zero-shot classification tags each domain.'
+  },
+  {
+    num: '02',
+    title: 'Review applicants in one workspace',
+    desc: 'Inspect cover letters, candidate skills, and shortlist or decline applicants with instant status updates.'
+  },
+  {
+    num: '03',
+    title: 'Keep capacity accurate automatically',
+    desc: 'Remaining slots decrement atomically as applications arrive and close cleanly once capacity is met.'
+  }
+];
 
 export default function HomePage() {
   const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
   const [jobs, setJobs] = useState([]);
   const [recommended, setRecommended] = useState([]);
   const [loadingJobs, setLoadingJobs] = useState(true);
+  const [jobsError, setJobsError] = useState('');
   const [loadingRec, setLoadingRec] = useState(false);
+
   const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
   const [type, setType] = useState('');
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [searchHovered, setSearchHovered] = useState(false);
-  const [scrollArrowHovered, setScrollArrowHovered] = useState(false);
 
-  const [bannerRef, bannerInView] = useInView({ threshold: 0.1, triggerOnce: true });
-  const heroSectionRef = useRef(null);
-  const aiSectionRef = useRef(null);
+  // Signature detail state: interactive optical focus frame in hero
+  const [focusIndex, setFocusIndex] = useState(0);
+  const [isZoomed, setIsZoomed] = useState(true);
+
   const jobsSectionRef = useRef(null);
-  const isSnappingRef = useRef(false);
 
-  const categories = [
-    { id: 'All', label: 'All Roles' },
-    { id: 'Backend', label: 'Backend' },
-    { id: 'Frontend', label: 'Frontend' },
-    { id: 'AI/ML', label: 'AI & Machine Learning' },
-    { id: 'DevOps', label: 'DevOps & Infrastructure' },
-    { id: 'Data Engineering', label: 'Data Engineering' }
-  ];
-
-  const typeOptions = [
-    { value: '', label: 'All Employment Types' },
-    { value: 'full-time', label: 'Full-Time' },
-    { value: 'part-time', label: 'Part-Time' },
-    { value: 'internship', label: 'Internship' }
-  ];
-
-  const slowScrollTo = useCallback((targetY, duration = 850) => {
-    if (isSnappingRef.current) return;
-    isSnappingRef.current = true;
-
-    const startY = window.pageYOffset || document.documentElement.scrollTop;
-    const distance = targetY - startY;
-    if (Math.abs(distance) < 5) {
-      isSnappingRef.current = false;
-      return;
-    }
-
-    let startTime = null;
-
-    const step = (currentTime) => {
-      if (!startTime) startTime = currentTime;
-      const timeElapsed = currentTime - startTime;
-      const progress = Math.min(timeElapsed / duration, 1);
-
-      // easeInOutCubic easing for slow, luxurious smooth glide
-      const ease = progress < 0.5
-        ? 4 * progress * progress * progress
-        : 1 - Math.pow(-2 * progress + 2, 3) / 2;
-
-      window.scrollTo(0, startY + distance * ease);
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      } else {
-        window.scrollTo(0, targetY);
-        setTimeout(() => {
-          isSnappingRef.current = false;
-        }, 150);
+  const fetchJobs = useCallback(
+    async (overrides = {}, showSpinner = true) => {
+      if (showSpinner) {
+        setLoadingJobs(true);
+        setJobsError('');
       }
-    };
+      try {
+        const qKeyword = overrides.keyword !== undefined ? overrides.keyword : keyword;
+        const qLocation = overrides.location !== undefined ? overrides.location : location;
+        const qType = overrides.type !== undefined ? overrides.type : type;
+        const qCategory = overrides.category !== undefined ? overrides.category : category;
+        const qPage = overrides.page !== undefined ? overrides.page : page;
 
-    requestAnimationFrame(step);
+        const params = new URLSearchParams();
+        if (qKeyword && qKeyword.trim()) params.append('keyword', qKeyword.trim());
+        if (qLocation && qLocation.trim()) params.append('location', qLocation.trim());
+        if (qType && qType.trim()) params.append('type', qType.trim());
+        if (qCategory && qCategory !== 'All' && qCategory.trim()) params.append('category', qCategory.trim());
+        params.append('page', qPage);
+        params.append('limit', 8);
+
+        const res = await api.get(`/jobs?${params.toString()}`);
+        const list = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+        setJobs(list);
+        setTotal(res.data?.total ?? list.length);
+        setFocusIndex(0);
+        setJobsError('');
+      } catch (err) {
+        setJobsError(err.response?.data?.message || 'Unable to load open positions right now.');
+        setJobs([]);
+        setTotal(0);
+      } finally {
+        setLoadingJobs(false);
+      }
+    },
+    [keyword, location, type, category, page]
+  );
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.get('/jobs?page=1&limit=8');
+        if (!active) return;
+        const list = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+        setJobs(list);
+        setTotal(res.data?.total ?? list.length);
+      } catch (err) {
+        if (active) setJobsError(err.response?.data?.message || 'Unable to load open positions right now.');
+      } finally {
+        if (active) setLoadingJobs(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
-  const getSectionPositions = useCallback(() => {
-    const scrollY = window.pageYOffset || document.documentElement.scrollTop;
-    const headerOffset = 70;
-
-    const heroTop = 0;
-    const hasAI = isAuthenticated && user?.role === 'jobSeeker' && aiSectionRef.current;
-    const aiTop = hasAI
-      ? Math.max(0, aiSectionRef.current.getBoundingClientRect().top + scrollY - headerOffset)
-      : null;
-    const jobsTop = jobsSectionRef.current
-      ? Math.max(0, jobsSectionRef.current.getBoundingClientRect().top + scrollY - headerOffset)
-      : 0;
-
-    return { heroTop, aiTop, jobsTop };
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'jobSeeker') return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.get('/jobs/recommended');
+        if (active) setRecommended(Array.isArray(res.data?.jobs) ? res.data.jobs : []);
+      } catch {
+        if (active) setRecommended([]);
+      } finally {
+        if (active) setLoadingRec(false);
+      }
+    })();
+    return () => { active = false; };
   }, [isAuthenticated, user?.role]);
 
-  const scrollToNextSection = useCallback(() => {
-    const { aiTop, jobsTop } = getSectionPositions();
-    if (aiTop !== null) {
-      slowScrollTo(aiTop, 850);
-    } else {
-      slowScrollTo(jobsTop, 850);
-    }
-  }, [getSectionPositions, slowScrollTo]);
-
-  const scrollToJobsDirectly = useCallback(() => {
-    const { jobsTop } = getSectionPositions();
-    slowScrollTo(jobsTop, 850);
-  }, [getSectionPositions, slowScrollTo]);
-
-  const scrollToJobs = scrollToNextSection;
-
-  const fetchJobs = useCallback(async (overrides = {}) => {
-    setLoadingJobs(true);
-    try {
-      const qKeyword = overrides.keyword !== undefined ? overrides.keyword : keyword;
-      const qLocation = overrides.location !== undefined ? overrides.location : location;
-      const qType = overrides.type !== undefined ? overrides.type : type;
-      const qCategory = overrides.category !== undefined ? overrides.category : category;
-      const qPage = overrides.page !== undefined ? overrides.page : page;
-
-      const params = new URLSearchParams();
-      if (qKeyword && qKeyword.trim()) params.append('keyword', qKeyword.trim());
-      if (qLocation && qLocation.trim()) params.append('location', qLocation.trim());
-      if (qType && qType.trim()) params.append('type', qType.trim());
-      if (qCategory && qCategory !== 'All' && qCategory.trim()) params.append('category', qCategory.trim());
-      params.append('page', qPage);
-      params.append('limit', 9);
-
-      const res = await api.get(`/jobs?${params.toString()}`);
-      const jobList = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
-      setJobs(jobList);
-      setTotal(res.data?.total || jobList.length);
-    } catch (err) {
-      console.error('Error fetching jobs:', err);
-      setJobs([]);
-      setTotal(0);
-    } finally {
-      setLoadingJobs(false);
-    }
-  }, [keyword, location, type, category, page]);
-
-  const fetchRecommended = async () => {
-    setLoadingRec(true);
-    try {
-      const res = await api.get('/jobs/recommended');
-      setRecommended(Array.isArray(res.data?.jobs) ? res.data.jobs : []);
-    } catch (err) {
-      console.error('Error fetching recommendations:', err);
-      setRecommended([]);
-    } finally {
-      setLoadingRec(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchJobs();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (isAuthenticated && user?.role === 'jobSeeker') {
-      fetchRecommended();
-    }
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    let lastWheelTime = 0;
-
-    const handleWheel = (e) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-
-      const { heroTop, aiTop, jobsTop } = getSectionPositions();
-      const scrollY = window.pageYOffset || document.documentElement.scrollTop;
-
-      if (isSnappingRef.current) {
-        e.preventDefault();
-        return;
-      }
-
-      if (Math.abs(e.deltaY) < 18) return;
-
-      const now = Date.now();
-      if (now - lastWheelTime < 100) return;
-      lastWheelTime = now;
-
-      // Section 0 (Hero): scroll down snaps to AI section (if job seeker) or All Jobs
-      if (scrollY < 60) {
-        if (e.deltaY > 0) {
-          e.preventDefault();
-          if (aiTop !== null) {
-            slowScrollTo(aiTop, 850);
-          } else {
-            slowScrollTo(jobsTop, 850);
-          }
-        }
-        return;
-      }
-
-      // Section 1 (AI Recommendations):
-      if (aiTop !== null && Math.abs(scrollY - aiTop) < 90) {
-        if (e.deltaY > 0) {
-          e.preventDefault();
-          slowScrollTo(jobsTop, 850);
-        } else if (e.deltaY < 0) {
-          e.preventDefault();
-          slowScrollTo(heroTop, 850);
-        }
-        return;
-      }
-
-      // Section 2 (All Jobs Section):
-      if (scrollY <= jobsTop + 30) {
-        if (e.deltaY < 0) {
-          e.preventDefault();
-          if (aiTop !== null) {
-            slowScrollTo(aiTop, 850);
-          } else {
-            slowScrollTo(heroTop, 850);
-          }
-          return;
-        }
-      }
-    };
-
-    let touchStartY = null;
-    const handleTouchStart = (e) => {
-      if (e.touches && e.touches.length > 0) {
-        touchStartY = e.touches[0].clientY;
-      }
-    };
-
-    const handleTouchEnd = (e) => {
-      if (touchStartY === null || !e.changedTouches || e.changedTouches.length === 0) return;
-      const touchEndY = e.changedTouches[0].clientY;
-      const diffY = touchStartY - touchEndY;
-      touchStartY = null;
-
-      if (Math.abs(diffY) < 45 || isSnappingRef.current) return;
-
-      const { heroTop, aiTop, jobsTop } = getSectionPositions();
-      const scrollY = window.pageYOffset || document.documentElement.scrollTop;
-
-      if (scrollY < 60 && diffY > 0) {
-        if (aiTop !== null) slowScrollTo(aiTop, 850);
-        else slowScrollTo(jobsTop, 850);
-      } else if (aiTop !== null && Math.abs(scrollY - aiTop) < 90) {
-        if (diffY > 0) slowScrollTo(jobsTop, 850);
-        else slowScrollTo(heroTop, 850);
-      } else if (scrollY <= jobsTop + 30 && diffY < 0) {
-        if (aiTop !== null) slowScrollTo(aiTop, 850);
-        else slowScrollTo(heroTop, 850);
-      }
-    };
-
-    window.addEventListener('wheel', handleWheel, { passive: false });
-    window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchend', handleTouchEnd, { passive: true });
-
-    return () => {
-      window.removeEventListener('wheel', handleWheel);
-      window.removeEventListener('touchstart', handleTouchStart);
-      window.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [getSectionPositions, slowScrollTo]);
-
   const handleSearch = (e) => {
-    if (e && e.preventDefault) e.preventDefault();
+    e.preventDefault();
     setPage(1);
     fetchJobs({ page: 1 });
-    setTimeout(() => {
-      scrollToJobsDirectly();
-    }, 50);
+    jobsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleCategoryClick = (catId) => {
-    const newCategory = catId === 'All' ? '' : catId;
-    setCategory(newCategory);
+    const nextCat = catId === 'All' ? '' : catId;
+    setCategory(nextCat);
     setPage(1);
-    fetchJobs({ category: newCategory, page: 1 });
-    setTimeout(() => {
-      scrollToJobsDirectly();
-    }, 50);
-  };
-
-  const handleTypeChange = (newType) => {
-    setType(newType);
+    fetchJobs({ category: nextCat, page: 1 });
   };
 
   const handleResetFilters = () => {
@@ -337,943 +212,501 @@ export default function HomePage() {
     }
   };
 
-  const handlePageChange = (newPage) => {
-    setPage(newPage);
-    fetchJobs({ page: newPage });
-    setTimeout(() => {
-      scrollToJobsDirectly();
-    }, 50);
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    fetchJobs({ page: nextPage });
+    jobsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const hasActiveFilters = Boolean(keyword.trim() || location.trim() || type || (category && category !== 'All'));
+  const totalPages = Math.max(1, Math.ceil(total / 8));
+
+  // Focus Frame live job (from AI matches if candidate has them, else live openings)
+  const focusPool = recommended.length > 0 ? recommended : jobs;
+  const focusedJob = focusPool.length > 0 ? focusPool[focusIndex % focusPool.length] : null;
+  const focusedRemaining = focusedJob
+    ? focusedJob.remainingSlots !== undefined
+      ? focusedJob.remainingSlots
+      : focusedJob.totalSlots
+    : 0;
+  const focusedMatchPct =
+    focusedJob && focusedJob.score !== undefined
+      ? Math.min(100, Math.max(0, Math.round(focusedJob.score * 100)))
+      : null;
 
   return (
-    <div style={styles.pageWrapper}>
-      {/* Corporate Header Section (Hero) */}
-      <section ref={heroSectionRef} style={styles.heroSection}>
-        <div style={styles.container}>
-          <div style={styles.heroTopRow} className="hero-top-row">
-            <div style={styles.heroTextCol}>
-              <div style={styles.heroBadge}>
-                <span style={styles.badgeDot}></span>
-                <span>ENTERPRISE CAREER PLATFORM • VERIFIED OPPORTUNITIES</span>
-              </div>
-
-              <h1 style={styles.heroTitle}>
-                Connecting you to your <br />
-                next <span style={{ color: '#1e40af' }}>career opportunity</span>
+    <div>
+      {/* Section 1: Split Hero with Live ZoomIn Optical Focus Frame */}
+      <section className="zi-hero">
+        <div className="zi-container">
+          <div className="zi-hero-grid">
+            <div>
+              <h1 className="zi-hero-title">
+                Bring your next engineering role into{' '}
+                <span className="zi-hero-accent">sharp focus</span>.
               </h1>
-
-              <p style={styles.heroSubtitle}>
-                Direct company openings with transparent job posts, get automatically
-                AI-matched to jobs by your skills powered by Hugging Face AI.
+              <p className="zi-hero-lead">
+                ZoomIn matches your technical skills to direct company openings with live slot
+                availability, Hugging Face skill extraction, and transparent application tracking.
               </p>
+
+              <div className="zi-hero-actions">
+                <Link to="/jobs" className="zi-btn zi-btn-primary zi-btn-lg">
+                  Explore open roles
+                  <ArrowRight size={17} strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+                {!isAuthenticated ? (
+                  <Link to="/register" className="zi-btn zi-btn-secondary zi-btn-lg">
+                    Get started
+                  </Link>
+                ) : user?.role === 'recruiter' ? (
+                  <Link to="/recruiter/jobs/create" className="zi-btn zi-btn-secondary zi-btn-lg">
+                    Post an opening
+                  </Link>
+                ) : (
+                  <Link to="/jobs/recommended" className="zi-btn zi-btn-secondary zi-btn-lg">
+                    View AI matches
+                  </Link>
+                )}
+              </div>
             </div>
 
-            {/* Modern Blue Magnifying Glass Graphic */}
-            <div style={styles.heroGraphicCol} className="hero-graphic-col">
-              <div style={styles.graphicCard}>
-                <svg
-                  width="150"
-                  height="150"
-                  viewBox="0 0 160 160"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  style={styles.magnifierSvg}
-                >
-                  <defs>
-                    <linearGradient id="lensRingGrad" x1="20" y1="20" x2="110" y2="110" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#3b82f6" />
-                      <stop offset="100%" stopColor="#1e40af" />
-                    </linearGradient>
-                    <linearGradient id="handleGrad" x1="90" y1="90" x2="145" y2="145" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#1e40af" />
-                      <stop offset="100%" stopColor="#172554" />
-                    </linearGradient>
-                    <radialGradient id="lensGleam" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#dbeafe" stopOpacity="0.85" />
-                      <stop offset="70%" stopColor="#eff6ff" stopOpacity="0.45" />
-                      <stop offset="100%" stopColor="#bfdbfe" stopOpacity="0.65" />
-                    </radialGradient>
-                    <filter id="glassShadow" x="-20%" y="-20%" width="140%" height="140%">
-                      <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#1e40af" floodOpacity="0.18" />
-                    </filter>
-                  </defs>
+            {/* Right Column: Optical Focus Frame (Signature Detail) */}
+            <div className="zi-focus-frame" data-zoomed={isZoomed ? 'true' : 'false'}>
+              <span className="zi-bracket zi-bracket-tl" aria-hidden="true" />
+              <span className="zi-bracket zi-bracket-tr" aria-hidden="true" />
+              <span className="zi-bracket zi-bracket-br" aria-hidden="true" />
+              <span className="zi-bracket zi-bracket-bl" aria-hidden="true" />
 
-                  {/* Tech Radar Guides */}
-                  <circle cx="65" cy="65" r="54" stroke="#bfdbfe" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
-                  <circle cx="65" cy="65" r="42" stroke="#93c5fd" strokeWidth="1" opacity="0.4" />
+              <div className="zi-focus-header">
+                <span className="zi-focus-status">
+                  <Focus size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>
+                    {focusedJob
+                      ? `LIVE FOCUS ${String((focusIndex % focusPool.length) + 1).padStart(2, '0')}/${String(focusPool.length).padStart(2, '0')}`
+                      : 'OPTICAL FOCUS'}
+                  </span>
+                </span>
 
-                  {/* Magnifier Handle: seamlessly connected and tucked behind the lens rim */}
-                  <line
-                    x1="86"
-                    y1="86"
-                    x2="134"
-                    y2="134"
-                    stroke="url(#handleGrad)"
-                    strokeWidth="13"
-                    strokeLinecap="round"
-                    filter="url(#glassShadow)"
-                  />
-                  {/* Subtle inner highlight along handle */}
-                  <line
-                    x1="94"
-                    y1="91"
-                    x2="128"
-                    y2="125"
-                    stroke="rgba(255, 255, 255, 0.25)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                  {/* Sleek connector collar at base of rim */}
-                  <line
-                    x1="86"
-                    y1="86"
-                    x2="95"
-                    y2="95"
-                    stroke="#3b82f6"
-                    strokeWidth="14"
-                    strokeLinecap="round"
-                  />
-
-                  {/* Glass Lens */}
-                  <circle cx="65" cy="65" r="38" fill="url(#lensGleam)" />
-
-                  {/* Lens Rim */}
-                  <circle
-                    cx="65"
-                    cy="65"
-                    r="38"
-                    stroke="url(#lensRingGrad)"
-                    strokeWidth="7"
-                    filter="url(#glassShadow)"
-                  />
-
-                  {/* Glass Highlight Gleam */}
-                  <path
-                    d="M44 48 A30 30 0 0 1 78 37"
-                    stroke="#ffffff"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    opacity="0.85"
-                  />
-                  <circle cx="85" cy="42" r="2" fill="#ffffff" opacity="0.9" />
-                </svg>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  {focusPool.length > 1 && (
+                    <button
+                      type="button"
+                      className="zi-btn zi-btn-sm zi-btn-ghost"
+                      onClick={() => setFocusIndex((i) => (i + 1) % focusPool.length)}
+                      aria-label="Preview next live opening"
+                    >
+                      Next role
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="zi-btn zi-btn-sm zi-btn-subtle"
+                    onClick={() => setIsZoomed((z) => !z)}
+                    aria-expanded={isZoomed}
+                  >
+                    {isZoomed ? (
+                      <>
+                        <ZoomOutIcon size={14} strokeWidth={1.75} aria-hidden="true" />
+                        Compact
+                      </>
+                    ) : (
+                      <>
+                        <ZoomInIcon size={14} strokeWidth={1.75} aria-hidden="true" />
+                        Zoom in
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
+
+              {loadingJobs ? (
+                <div className="zi-focus-card" aria-label="Loading featured opening">
+                  <div className="zi-skeleton" style={{ width: '68%', height: 20, marginBottom: 10 }} />
+                  <div className="zi-skeleton" style={{ width: '40%', height: 14, marginBottom: 16 }} />
+                  <div className="zi-skeleton" style={{ width: '100%', height: 52 }} />
+                </div>
+              ) : focusedJob ? (
+                <div className="zi-focus-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
+                    <div>
+                      <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, lineHeight: 1.25 }}>
+                        {focusedJob.title}
+                      </h2>
+                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginTop: 2 }}>
+                        {focusedJob.company}
+                      </p>
+                    </div>
+                    <CategoryBadge category={focusedJob.category} emphasis />
+                  </div>
+
+                  <div className="zi-job-card-meta" style={{ marginTop: '0.85rem' }}>
+                    {focusedJob.location && (
+                      <span className="zi-meta-chip">
+                        <MapPin size={13} strokeWidth={1.75} aria-hidden="true" />
+                        {focusedJob.location}
+                      </span>
+                    )}
+                    {focusedJob.type && (
+                      <span className="zi-meta-chip">
+                        <Briefcase size={13} strokeWidth={1.75} aria-hidden="true" />
+                        {focusedJob.type}
+                      </span>
+                    )}
+                    {focusedJob.salary > 0 && (
+                      <span className="zi-meta-chip zi-meta-salary zi-tabular">
+                        ${Number(focusedJob.salary).toLocaleString()}/yr
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Clip-path Optical Lens Reveal */}
+                  <div className="zi-focus-lens-panel" data-collapsed={!isZoomed ? 'true' : 'false'}>
+                    {focusedJob.description && (
+                      <p
+                        style={{
+                          fontSize: 'var(--text-sm)',
+                          color: 'var(--text-secondary)',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden'
+                        }}
+                      >
+                        {focusedJob.description}
+                      </p>
+                    )}
+
+                    {Array.isArray(focusedJob.requirements) && focusedJob.requirements.length > 0 && (
+                      <div className="zi-job-card-skills" style={{ marginTop: '0.75rem' }}>
+                        {focusedJob.requirements.slice(0, 5).map((req, idx) => (
+                          <span key={`${req}-${idx}`} className="zi-skill-tag zi-skill-tag-matched">
+                            {req}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {focusedMatchPct !== null && (
+                      <div style={{ marginTop: '0.85rem' }}>
+                        <div className="zi-match-row">
+                          <span className="zi-match-label">Your AI skill alignment</span>
+                          <span className="zi-match-pct">{focusedMatchPct}%</span>
+                        </div>
+                        <div className="zi-match-track" style={{ marginTop: 4 }}>
+                          <div
+                            className="zi-match-fill"
+                            style={{ transform: `scaleX(${focusedMatchPct / 100})` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="zi-focus-footer">
+                    <span
+                      className={`zi-pill ${
+                        focusedRemaining === 0 || focusedJob.status === 'closed'
+                          ? 'zi-pill-danger'
+                          : 'zi-pill-open'
+                      } zi-tabular`}
+                    >
+                      <span className="zi-pill-dot" aria-hidden="true" />
+                      {focusedRemaining === 0 || focusedJob.status === 'closed'
+                        ? 'Capacity filled'
+                        : `${focusedRemaining} of ${focusedJob.totalSlots || focusedRemaining} slots open`}
+                    </span>
+
+                    <button
+                      type="button"
+                      className="zi-btn zi-btn-sm zi-btn-secondary"
+                      onClick={() => navigateWithTransition(navigate, `/jobs/${focusedJob._id}`)}
+                    >
+                      Inspect opening
+                      <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="zi-focus-card">
+                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+                    No openings matched your current filter. Clear filters or browse the full directory to inspect live roles.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Search Console Card */}
-          <form onSubmit={handleSearch} style={styles.searchConsole}>
-            <div style={styles.searchFieldsGroup}>
-              <div style={styles.inputWrapper}>
-                <span style={styles.inputLabel}>Role or Technology</span>
-                <input
-                  style={styles.searchInput}
-                  type="text"
-                  placeholder="e.g. Backend, Python"
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                />
-              </div>
-
-              <div style={styles.inputDivider} />
-
-              <div style={styles.inputWrapper}>
-                <span style={styles.inputLabel}>Location</span>
-                <input
-                  style={styles.searchInput}
-                  type="text"
-                  placeholder="e.g. Cairo, Remote"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              </div>
-
-              <div style={styles.inputDivider} />
-
-              <div style={styles.dropdownWrapper}>
-                <span style={styles.inputLabel}>Employment Type</span>
-                <CustomDropdown
-                  options={typeOptions}
-                  value={type}
-                  onChange={(e) => handleTypeChange(e.target.value)}
-                  placeholder="All Types"
-                  variant="search"
-                  minWidth={160}
-                />
-              </div>
+          {/* Search Console */}
+          <form onSubmit={handleSearch} className="zi-search-bar" role="search" aria-label="Search open positions">
+            <div className="zi-search-cell">
+              <label htmlFor="home-keyword" className="zi-search-label">Role or skill</label>
+              <input
+                id="home-keyword"
+                type="text"
+                className="zi-input"
+                placeholder="Backend, React, Kubernetes"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+              />
             </div>
 
-            <button
-              type="submit"
-              onMouseEnter={() => setSearchHovered(true)}
-              onMouseLeave={() => setSearchHovered(false)}
-              style={{
-                ...styles.searchBtn,
-                ...(searchHovered ? styles.searchBtnHover : {})
-              }}
-            >
-              Search Openings
+            <div className="zi-search-cell">
+              <label htmlFor="home-location" className="zi-search-label">Location</label>
+              <input
+                id="home-location"
+                type="text"
+                className="zi-input"
+                placeholder="Cairo, Berlin, Remote"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+            </div>
+
+            <div className="zi-search-cell">
+              <CustomDropdown
+                id="home-type"
+                label="Employment type"
+                options={TYPE_OPTIONS}
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                placeholder="All types"
+              />
+            </div>
+
+            <button type="submit" className="zi-btn zi-btn-primary">
+              <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+              Search
             </button>
           </form>
 
-          {/* Category Tabs */}
-          <div style={styles.categoryPills}>
-            {categories.map((cat) => {
-              const active = (category === cat.id) || (!category && cat.id === 'All');
+          {/* Domain Filter Tabs (Zero animation on high-frequency clicks) */}
+          <div className="zi-category-row" role="group" aria-label="Filter by engineering domain">
+            {CATEGORIES.map((cat) => {
+              const active = category === cat.id || (!category && cat.id === 'All');
               return (
                 <button
                   key={cat.id}
+                  type="button"
+                  className="zi-cat-tab"
+                  aria-pressed={active}
                   onClick={() => handleCategoryClick(cat.id)}
-                  style={active ? styles.categoryPillActive : styles.categoryPill}
                 >
                   {cat.label}
                 </button>
               );
             })}
           </div>
-
-          {/* Clickable Blue Down Arrow Indicator (Static Arrow, No Movement) */}
-          <div style={styles.scrollIndicatorRow}>
-            <button
-              type="button"
-              onClick={scrollToNextSection}
-              onMouseEnter={() => setScrollArrowHovered(true)}
-              onMouseLeave={() => setScrollArrowHovered(false)}
-              style={{
-                ...styles.scrollIndicatorBtn,
-                ...(scrollArrowHovered ? styles.scrollIndicatorBtnHover : {})
-              }}
-              title="Explore Open Positions"
-              aria-label="Scroll down to open positions"
-            >
-              <span style={styles.scrollIndicatorLabel}>Explore Open Positions</span>
-              <div style={styles.scrollArrowIconWrap}>
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#1e40af"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={styles.staticArrow}
-                >
-                  <path d="M7 10l5 5 5-5" />
-                </svg>
-              </div>
-            </button>
-          </div>
-
         </div>
       </section>
 
-      <div style={styles.container}>
-        {/* AI RECOMMENDED SECTION (FOR AUTHENTICATED CANDIDATES) */}
-        {isAuthenticated && user?.role === 'jobSeeker' && (
-          <section ref={aiSectionRef} style={styles.aiSectionBlock}>
-            <div style={styles.sectionHeader}>
+      {/* Section 2: Personalized AI Matches (Signed-in Candidates) */}
+      {isAuthenticated && user?.role === 'jobSeeker' && (
+        <section className="zi-section">
+          <div className="zi-container">
+            <div className="zi-section-head">
               <div>
-                <div style={styles.sectionPre}>AI RECOMMENDATIONS</div>
-                <h2 style={styles.sectionHeading}>Matched to Your Skills</h2>
-                <p style={styles.sectionSub}>Based on your profile skills, matched by AI</p>
+                <h2 className="zi-section-title">Matched to your skills</h2>
+                <p className="zi-section-sub">
+                  Ranked by cosine similarity between your profile skills and active role requirements.
+                </p>
               </div>
-              <Link to="/profile" style={styles.syncSkillsBtn}>
-                Update Profile Skills →
+              <Link to="/profile" className="zi-btn zi-btn-sm zi-btn-secondary">
+                Update profile skills
+                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
 
             {loadingRec ? (
-              <div style={styles.grid}>
-                {[1, 2, 3].map((i) => (
-                  <SkeletonCard key={i} />
-                ))}
-              </div>
+              <JobGridSkeleton count={2} />
             ) : recommended.length === 0 ? (
-              <div style={styles.emptyCard}>
-                <p style={styles.emptyTitle}>No personalized recommendations generated yet</p>
-                <p style={styles.emptySub}>Add technical skills to your profile or use AI bio extraction to receive high-precision matches.</p>
-                <Link to="/profile" style={styles.primaryCtaSmall}>
-                  Manage Profile Skills
-                </Link>
-              </div>
+              <EmptyState
+                icon={Focus}
+                title="No personalized matches yet"
+                description="Add technical skills or run AI bio extraction on your profile to rank matching roles."
+                action={
+                  <Link to="/profile" className="zi-btn zi-btn-primary">
+                    Open profile skills
+                  </Link>
+                }
+              />
             ) : (
-              <div style={styles.grid}>
-                {recommended.slice(0, 3).map((job, idx) => (
+              <div className="zi-jobs-grid">
+                {recommended.slice(0, 4).map((job, idx) => (
                   <JobCard key={job._id} job={job} index={idx} />
                 ))}
               </div>
             )}
+          </div>
+        </section>
+      )}
 
-            <div style={styles.aiContinueRow}>
-              <button
-                type="button"
-                onClick={scrollToJobsDirectly}
-                style={styles.aiContinueBtn}
-                title="View All Open Positions"
-              >
-                <span>Explore All Open Positions Below</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7 10l5 5 5-5" />
-                </svg>
-              </button>
-            </div>
-          </section>
-        )}
-
-
-        {/* ALL POSITIONS SECTION */}
-        <section ref={jobsSectionRef} style={styles.jobsSectionBlock}>
-          <div style={styles.sectionHeader}>
+      {/* Section 3: Open Positions Directory */}
+      <section ref={jobsSectionRef} className="zi-section" id="open-positions">
+        <div className="zi-container">
+          <div className="zi-section-head">
             <div>
-              <div style={styles.sectionPre}>JOB POSITIONS</div>
-              <h2 style={styles.sectionHeading}>
-                {hasActiveFilters ? 'Filtered Search Results' : 'All Open Positions'}
-              </h2>
-              <p style={styles.sectionSub}>
+              <h2 className="zi-section-title">Open engineering positions</h2>
+              <p className="zi-section-sub zi-tabular">
                 {loadingJobs
-                  ? 'Querying active database records...'
-                  : hasActiveFilters
-                  ? `Found ${total} ${total === 1 ? 'position' : 'positions'} matching your search criteria`
-                  : `${total} verified open positions available`}
+                  ? 'Fetching verified roles...'
+                  : `${total} ${total === 1 ? 'opening' : 'openings'} available`}
               </p>
             </div>
-            {hasActiveFilters && (
-              <button
-                onClick={handleResetFilters}
-                style={styles.clearFiltersBtn}
-              >
-                Reset Filters ✕
-              </button>
-            )}
+            <Link to="/jobs" className="zi-btn zi-btn-sm zi-btn-secondary">
+              Full directory
+              <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+            </Link>
           </div>
 
-          {/* Active Filter Chips Bar */}
           {hasActiveFilters && (
-            <div style={styles.activeFilterChipsRow}>
-              <span style={styles.activeFilterLabel}>Applied filters:</span>
+            <div className="zi-filter-chips" aria-label="Active filters">
               {keyword.trim() && (
-                <span style={styles.activeFilterChip}>
-                  Keyword: "{keyword.trim()}"
-                  <button onClick={() => removeFilter('keyword')} style={styles.removeChipBtn}>✕</button>
-                </span>
+                <button type="button" className="zi-filter-chip" onClick={() => removeFilter('keyword')}>
+                  Skill: {keyword.trim()} <X size={13} strokeWidth={2} />
+                </button>
               )}
               {location.trim() && (
-                <span style={styles.activeFilterChip}>
-                  Location: "{location.trim()}"
-                  <button onClick={() => removeFilter('location')} style={styles.removeChipBtn}>✕</button>
-                </span>
-              )}
-              {category && category !== 'All' && (
-                <span style={styles.activeFilterChip}>
-                  Domain: {category}
-                  <button onClick={() => removeFilter('category')} style={styles.removeChipBtn}>✕</button>
-                </span>
+                <button type="button" className="zi-filter-chip" onClick={() => removeFilter('location')}>
+                  Location: {location.trim()} <X size={13} strokeWidth={2} />
+                </button>
               )}
               {type && (
-                <span style={styles.activeFilterChip}>
-                  Type: {typeOptions.find((o) => o.value === type)?.label || type}
-                  <button onClick={() => removeFilter('type')} style={styles.removeChipBtn}>✕</button>
-                </span>
+                <button type="button" className="zi-filter-chip" onClick={() => removeFilter('type')}>
+                  Type: {type} <X size={13} strokeWidth={2} />
+                </button>
               )}
+              {category && (
+                <button type="button" className="zi-filter-chip" onClick={() => removeFilter('category')}>
+                  Domain: {category} <X size={13} strokeWidth={2} />
+                </button>
+              )}
+              <button type="button" className="zi-btn zi-btn-sm zi-btn-ghost" onClick={handleResetFilters}>
+                Clear all
+              </button>
             </div>
           )}
+
+          <ErrorAlert message={jobsError} onRetry={() => fetchJobs()} />
 
           {loadingJobs ? (
-            <div style={styles.grid}>
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <SkeletonCard key={i} />
-              ))}
-            </div>
+            <JobGridSkeleton count={6} />
           ) : jobs.length === 0 ? (
-            <div style={styles.emptyCard}>
-              <p style={styles.emptyTitle}>No positions match your criteria</p>
-              <p style={styles.emptySub}>
-                {hasActiveFilters
-                  ? 'No active roles match all specified filters. Try relaxing keywords or clearing category constraints.'
-                  : 'There are currently no listings posted yet.'}
-              </p>
-              <button
-                onClick={handleResetFilters}
-                style={styles.primaryCtaSmall}
-              >
-                Reset All Filters
-              </button>
-            </div>
+            <EmptyState
+              icon={Search}
+              title="No matching openings found"
+              description="Try widening your keyword, location, or domain filters to see more roles."
+              action={
+                hasActiveFilters ? (
+                  <button type="button" className="zi-btn zi-btn-primary" onClick={handleResetFilters}>
+                    Reset filters
+                  </button>
+                ) : (
+                  <Link to="/register" className="zi-btn zi-btn-primary">
+                    Get started
+                  </Link>
+                )
+              }
+            />
           ) : (
-            <div style={styles.grid}>
-              {jobs.map((job, idx) => (
-                <JobCard key={job._id} job={job} index={idx} />
+            <>
+              <div className="zi-jobs-grid">
+                {jobs.map((job, idx) => (
+                  <JobCard key={job._id} job={job} index={idx} />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="zi-pagination">
+                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }} className="zi-tabular">
+                    Page {page} of {totalPages}
+                  </span>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      className="zi-btn zi-btn-sm zi-btn-secondary"
+                      disabled={page <= 1}
+                      onClick={() => handlePageChange(page - 1)}
+                    >
+                      <ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      className="zi-btn zi-btn-sm zi-btn-secondary"
+                      disabled={page >= totalPages}
+                      onClick={() => handlePageChange(page + 1)}
+                    >
+                      Next
+                      <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* Section 4: Asymmetric 2-Track Hiring Workflow Timeline (Distinct Layout Family) */}
+      <section className="zi-section zi-section-alt">
+        <div className="zi-container">
+          <div className="zi-section-head">
+            <div>
+              <h2 className="zi-section-title">How ZoomIn works end to end</h2>
+              <p className="zi-section-sub">
+                Built around transparent candidate profiles and concurrency-safe hiring workflows.
+              </p>
+            </div>
+          </div>
+
+          <div className="zi-timeline-grid">
+            <div className="zi-timeline-track">
+              <h3 className="zi-timeline-track-title zi-timeline-track-title-accent">For candidates</h3>
+              {CANDIDATE_STEPS.map((step) => (
+                <div key={step.num} className="zi-timeline-step">
+                  <span className="zi-step-num zi-tabular">{step.num}</span>
+                  <div>
+                    <h4 className="zi-step-heading">{step.title}</h4>
+                    <p className="zi-step-desc">{step.desc}</p>
+                  </div>
+                </div>
               ))}
             </div>
-          )}
 
-          {/* Pagination Controls */}
-          {total > 9 && (
-            <div style={styles.paginationRow}>
-              <button
-                style={page === 1 ? styles.pageBtnDisabled : styles.pageBtn}
-                disabled={page === 1}
-                onClick={() => handlePageChange(page - 1)}
-              >
-                ← Previous
-              </button>
-              <span style={styles.pageInfo}>
-                Page {page} of {Math.ceil(total / 9)}
-              </span>
-              <button
-                style={page >= Math.ceil(total / 9) ? styles.pageBtnDisabled : styles.pageBtn}
-                disabled={page >= Math.ceil(total / 9)}
-                onClick={() => handlePageChange(page + 1)}
-              >
-                Next →
-              </button>
+            <div className="zi-timeline-track">
+              <h3 className="zi-timeline-track-title">For hiring teams</h3>
+              {RECRUITER_STEPS.map((step) => (
+                <div key={step.num} className="zi-timeline-step">
+                  <span className="zi-step-num zi-tabular">{step.num}</span>
+                  <div>
+                    <h4 className="zi-step-heading">{step.title}</h4>
+                    <p className="zi-step-desc">{step.desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-          )}
-        </section>
-
-        {/* RECRUITER CALLOUT BANNER */}
-        <section
-          ref={bannerRef}
-          style={{
-            ...styles.recruiterBanner,
-            opacity: bannerInView ? 1 : 0,
-            transform: bannerInView ? 'translateY(0)' : 'translateY(16px)',
-            transition: 'opacity 0.4s ease, transform 0.4s ease'
-          }}
-        >
-          <div style={styles.recruiterContent}>
-            <span style={styles.recruiterTag}>FOR HIRING MANAGERS & RECRUITERS</span>
-            <h3 style={styles.recruiterTitle}>Looking for talent?</h3>
-            <p style={styles.recruiterDesc}>
-              Post job openings with automated AI tagging, review applications with direct skill matching, and manage candidates through an executive dashboard.
-            </p>
           </div>
-          <Link
-            to={isAuthenticated && user?.role === 'recruiter' ? '/recruiter/jobs/create' : '/register'}
-            style={styles.recruiterBtn}
-          >
-            Post an Opening →
-          </Link>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      {/* Section 5: Compact Architecture Band */}
+      <section className="zi-section">
+        <div className="zi-container">
+          <div className="zi-arch-band">
+            <div>
+              <h2>Inspect the ZoomIn engineering brief</h2>
+              <p>
+                Review the live API health probe, atomic slot concurrency design, and OpenAPI 3 specification.
+              </p>
+            </div>
+            <Link to="/project-info" className="zi-btn zi-btn-secondary">
+              Read system docs
+              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
-
-const styles = {
-  pageWrapper: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    color: '#0f172a',
-    position: 'relative',
-    paddingBottom: '5rem'
-  },
-  container: {
-    maxWidth: '1240px',
-    margin: '0 auto',
-    padding: '0 1.5rem',
-    position: 'relative'
-  },
-  heroSection: {
-    minHeight: 'calc(100vh - 68px)',
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'center',
-    background: '#ffffff',
-    borderBottom: '1px solid #e2e8f0',
-    padding: '2.5rem 0 2rem',
-    marginBottom: '1rem',
-    scrollMarginTop: '70px'
-  },
-  heroTopRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '2.5rem',
-    marginBottom: '1.75rem'
-  },
-  heroTextCol: {
-    flex: '1 1 580px',
-    maxWidth: '720px'
-  },
-  heroGraphicCol: {
-    flexShrink: 0,
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  graphicCard: {
-    position: 'relative',
-    padding: '1.25rem',
-    background: 'linear-gradient(135deg, rgba(239, 246, 255, 0.75) 0%, rgba(219, 234, 254, 0.45) 100%)',
-    border: '1px solid #bfdbfe',
-    borderRadius: '20px',
-    boxShadow: '0 15px 35px -10px rgba(30, 64, 175, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  magnifierSvg: {
-    display: 'block'
-  },
-  heroBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-    padding: '0.35rem 0.85rem',
-    background: '#f1f5f9',
-    border: '1px solid #e2e8f0',
-    borderRadius: '6px',
-    fontSize: '0.725rem',
-    color: '#334155',
-    fontWeight: '700',
-    letterSpacing: '0.05em',
-    marginBottom: '1.25rem'
-  },
-  badgeDot: {
-    width: '6px',
-    height: '6px',
-    borderRadius: '50%',
-    background: '#1e40af'
-  },
-  heroTitle: {
-    fontSize: '2.85rem',
-    fontWeight: '800',
-    lineHeight: '1.2',
-    letterSpacing: '-0.025em',
-    color: '#0f172a',
-    marginBottom: '1rem',
-    maxWidth: '900px'
-  },
-  heroSubtitle: {
-    fontSize: '1.05rem',
-    color: '#475569',
-    lineHeight: '1.6',
-    maxWidth: '750px',
-    marginBottom: '1.5rem'
-  },
-  searchConsole: {
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: '10px',
-    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)',
-    display: 'flex',
-    alignItems: 'center',
-    padding: '0.5rem',
-    gap: '0.5rem',
-    flexWrap: 'wrap',
-    marginBottom: '1.75rem'
-  },
-  searchFieldsGroup: {
-    display: 'flex',
-    alignItems: 'center',
-    flex: '1 1 650px',
-    flexWrap: 'wrap'
-  },
-  inputWrapper: {
-    flex: '1 1 200px',
-    display: 'flex',
-    flexDirection: 'column',
-    padding: '0.4rem 0.85rem'
-  },
-  dropdownWrapper: {
-    flex: '1 1 180px',
-    display: 'flex',
-    flexDirection: 'column',
-    padding: '0.4rem 0.85rem'
-  },
-  inputLabel: {
-    fontSize: '0.7rem',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
-    color: '#64748b',
-    marginBottom: '2px'
-  },
-  inputDivider: {
-    width: '1px',
-    height: '36px',
-    background: '#e2e8f0'
-  },
-  searchInput: {
-    border: 'none',
-    outline: 'none',
-    fontSize: '0.9rem',
-    color: '#0f172a',
-    fontWeight: '500',
-    background: 'transparent',
-    padding: '4px 0'
-  },
-  searchBtn: {
-    background: '#1e40af',
-    color: '#ffffff',
-    border: 'none',
-    borderRadius: '7px',
-    padding: '0.85rem 1.6rem',
-    fontSize: '0.9rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-    whiteSpace: 'nowrap'
-  },
-  searchBtnHover: {
-    background: '#1d4ed8',
-    transform: 'translateY(-1px)'
-  },
-  categoryPills: {
-    display: 'flex',
-    gap: '0.5rem',
-    flexWrap: 'wrap',
-    marginBottom: '1.5rem',
-    justifyContent: 'center'
-  },
-  categoryPill: {
-    background: '#f8fafc',
-    border: '1px solid #e2e8f0',
-    color: '#475569',
-    padding: '0.45rem 0.95rem',
-    borderRadius: '6px',
-    fontSize: '0.825rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease'
-  },
-  categoryPillActive: {
-    background: '#1e40af',
-    border: '1px solid #1e40af',
-    color: '#ffffff',
-    padding: '0.45rem 0.95rem',
-    borderRadius: '6px',
-    fontSize: '0.825rem',
-    fontWeight: '600',
-    cursor: 'pointer'
-  },
-  scrollIndicatorRow: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: '0.75rem',
-    paddingTop: '0.5rem'
-  },
-  scrollIndicatorBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.65rem',
-    background: '#eff6ff',
-    border: '1px solid #bfdbfe',
-    borderRadius: '9999px',
-    padding: '0.5rem 1.15rem 0.5rem 1.25rem',
-    color: '#1e40af',
-    fontSize: '0.825rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-    transition: 'all 0.2s ease',
-    boxShadow: '0 2px 6px rgba(30, 64, 175, 0.08)'
-  },
-  scrollIndicatorBtnHover: {
-    background: '#dbeafe',
-    borderColor: '#93c5fd',
-    transform: 'translateY(-2px)',
-    boxShadow: '0 4px 12px rgba(30, 64, 175, 0.15)'
-  },
-  scrollIndicatorLabel: {
-    letterSpacing: '-0.01em'
-  },
-  scrollArrowIconWrap: {
-    width: '22px',
-    height: '22px',
-    borderRadius: '50%',
-    background: '#ffffff',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 1px 3px rgba(30, 64, 175, 0.12)'
-  },
-  staticArrow: {
-    display: 'block'
-  },
-  aiSectionBlock: {
-    minHeight: 'calc(100vh - 68px)',
-    boxSizing: 'border-box',
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'center',
-    padding: '2.5rem 0',
-    scrollMarginTop: '70px',
-    borderBottom: '1px solid #f1f5f9'
-  },
-  aiContinueRow: {
-    display: 'flex',
-    justifyContent: 'center',
-    marginTop: '2rem'
-  },
-  aiContinueBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.65rem',
-    background: '#eff6ff',
-    border: '1px solid #bfdbfe',
-    borderRadius: '9999px',
-    padding: '0.55rem 1.35rem',
-    color: '#1e40af',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-    boxShadow: '0 2px 6px rgba(30, 64, 175, 0.08)'
-  },
-  jobsSectionBlock: {
-    minHeight: 'calc(100vh - 68px)',
-    boxSizing: 'border-box',
-    padding: '2.5rem 0 4rem',
-    scrollMarginTop: '70px'
-  },
-  sectionBlock: {
-    scrollMarginTop: '70px',
-    marginBottom: '3.5rem'
-  },
-  sectionHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    marginBottom: '1.5rem',
-    flexWrap: 'wrap',
-    gap: '1rem'
-  },
-  sectionPre: {
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    color: '#1e40af',
-    letterSpacing: '0.08em',
-    marginBottom: '0.25rem'
-  },
-  sectionHeading: {
-    fontSize: '1.65rem',
-    fontWeight: '700',
-    color: '#0f172a',
-    letterSpacing: '-0.02em',
-    margin: 0
-  },
-  sectionSub: {
-    fontSize: '0.9rem',
-    color: '#64748b',
-    marginTop: '0.25rem',
-    margin: 0
-  },
-  syncSkillsBtn: {
-    color: '#1e40af',
-    fontSize: '0.875rem',
-    fontWeight: '600',
-    textDecoration: 'none'
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-    gap: '1.25rem'
-  },
-  valueSection: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-    gap: '1.5rem',
-    marginBottom: '3.5rem'
-  },
-  valueCard: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: '10px',
-    padding: '1.75rem',
-    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
-  },
-  valueBadge: {
-    fontSize: '0.675rem',
-    fontWeight: '800',
-    letterSpacing: '0.08em',
-    color: '#1e40af',
-    marginBottom: '0.65rem'
-  },
-  valueTitle: {
-    color: '#0f172a',
-    fontSize: '1.05rem',
-    fontWeight: '700',
-    marginBottom: '0.5rem',
-    margin: 0
-  },
-  valueDesc: {
-    color: '#475569',
-    fontSize: '0.85rem',
-    lineHeight: '1.6',
-    marginTop: '0.5rem',
-    margin: 0
-  },
-  emptyCard: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: '10px',
-    padding: '3rem 2rem',
-    textAlign: 'center'
-  },
-  emptyTitle: {
-    fontSize: '1.1rem',
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: '0.5rem'
-  },
-  emptySub: {
-    fontSize: '0.9rem',
-    color: '#64748b',
-    maxWidth: '500px',
-    margin: '0 auto 1.5rem'
-  },
-  primaryCtaSmall: {
-    display: 'inline-block',
-    background: '#1e40af',
-    color: '#ffffff',
-    padding: '0.55rem 1.25rem',
-    borderRadius: '6px',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-    border: 'none',
-    textDecoration: 'none'
-  },
-  clearFiltersBtn: {
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    color: '#334155',
-    padding: '0.45rem 0.85rem',
-    borderRadius: '6px',
-    fontSize: '0.8rem',
-    fontWeight: '600',
-    cursor: 'pointer'
-  },
-  activeFilterChipsRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-    flexWrap: 'wrap',
-    marginBottom: '1.25rem',
-    padding: '0.75rem 1rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: '8px'
-  },
-  activeFilterLabel: {
-    fontSize: '0.8rem',
-    fontWeight: '600',
-    color: '#64748b'
-  },
-  activeFilterChip: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.35rem',
-    background: '#eff6ff',
-    border: '1px solid #bfdbfe',
-    borderRadius: '6px',
-    padding: '0.2rem 0.55rem',
-    fontSize: '0.775rem',
-    color: '#1d4ed8',
-    fontWeight: '500'
-  },
-  removeChipBtn: {
-    background: 'transparent',
-    border: 'none',
-    color: '#1d4ed8',
-    cursor: 'pointer',
-    fontSize: '0.75rem',
-    padding: '0 2px'
-  },
-  paginationRow: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: '1rem',
-    marginTop: '2.5rem'
-  },
-  pageBtn: {
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: '6px',
-    padding: '0.5rem 1rem',
-    color: '#0f172a',
-    fontSize: '0.85rem',
-    fontWeight: '500',
-    cursor: 'pointer'
-  },
-  pageBtnDisabled: {
-    background: '#f1f5f9',
-    border: '1px solid #e2e8f0',
-    borderRadius: '6px',
-    padding: '0.5rem 1rem',
-    color: '#94a3b8',
-    fontSize: '0.85rem',
-    cursor: 'not-allowed'
-  },
-  pageInfo: {
-    color: '#475569',
-    fontSize: '0.85rem',
-    fontWeight: '500'
-  },
-  recruiterBanner: {
-    background: '#0f172a',
-    borderRadius: '12px',
-    padding: '2.5rem 3rem',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '2rem',
-    flexWrap: 'wrap',
-    marginTop: '2rem'
-  },
-  recruiterContent: {
-    maxWidth: '650px'
-  },
-  recruiterTag: {
-    color: '#93c5fd',
-    fontSize: '0.75rem',
-    fontWeight: '700',
-    letterSpacing: '0.08em'
-  },
-  recruiterTitle: {
-    color: '#ffffff',
-    fontSize: '1.65rem',
-    fontWeight: '700',
-    margin: '0.5rem 0',
-    letterSpacing: '-0.01em'
-  },
-  recruiterDesc: {
-    color: '#cbd5e1',
-    fontSize: '0.9rem',
-    lineHeight: '1.6',
-    margin: 0
-  },
-  recruiterBtn: {
-    background: '#ffffff',
-    color: '#1e40af',
-    padding: '0.85rem 1.6rem',
-    borderRadius: '7px',
-    fontWeight: '700',
-    fontSize: '0.9rem',
-    textDecoration: 'none',
-    whiteSpace: 'nowrap'
-  },
-  skeletonCard: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: '10px',
-    padding: '1.25rem'
-  },
-  skeletonAvatar: {
-    width: '42px',
-    height: '42px',
-    borderRadius: '8px',
-    background: '#f1f5f9'
-  },
-  skeletonLine: {
-    background: '#f1f5f9',
-    borderRadius: '4px'
-  }
-};

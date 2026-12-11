@@ -1,31 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-
-// Lightweight pub/sub toast store (Sonner pattern: call toast.success() from anywhere)
-const listeners = new Set();
-let toastCounter = 0;
-
-function emit(payload) {
-  listeners.forEach((fn) => fn(payload));
-}
-
-export const toast = {
-  success(title, description = '') {
-    emit({ id: ++toastCounter, type: 'success', title, description, duration: 3600 });
-  },
-  error(title, description = '') {
-    emit({ id: ++toastCounter, type: 'error', title, description, duration: 4800 });
-  },
-  info(title, description = '') {
-    emit({ id: ++toastCounter, type: 'info', title, description, duration: 3600 });
-  }
-};
+import { subscribeToasts } from '../utils/toast';
 
 function ToastItem({ item, onDismiss }) {
   const [leaving, setLeaving] = useState(false);
   const timerRef = useRef(null);
   const remainingRef = useRef(item.duration);
-  const startedAtRef = useRef(Date.now());
+  const startedAtRef = useRef(0);
   const pausedRef = useRef(false);
 
   const triggerDismiss = () => {
@@ -93,15 +74,13 @@ function ToastItem({ item, onDismiss }) {
   );
 }
 
-export function Toaster() {
+export default function Toaster() {
   const [items, setItems] = useState([]);
 
   useEffect(() => {
-    const handler = (newToast) => {
+    return subscribeToasts((newToast) => {
       setItems((prev) => [...prev.slice(-3), newToast]);
-    };
-    listeners.add(handler);
-    return () => listeners.delete(handler);
+    });
   }, []);
 
   const handleDismiss = (id) => {
@@ -118,5 +97,3 @@ export function Toaster() {
     </div>
   );
 }
-
-export default Toaster;

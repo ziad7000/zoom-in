@@ -1,83 +1,95 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { Focus, ArrowRight } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import JobCard from '../components/JobCard';
-import LoadingSpinner from '../components/LoadingSpinner';
+import ErrorAlert from '../components/ErrorAlert';
+import EmptyState from '../components/EmptyState';
+import PermissionNotice from '../components/PermissionNotice';
+import { JobGridSkeleton } from '../components/Skeleton';
 
 function RecommendedJobsPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(isAuthenticated && user?.role === 'jobSeeker'));
   const [error, setError] = useState('');
-  const [emptyHovered, setEmptyHovered] = useState(false);
 
-  useEffect(() => {
-    if (isAuthenticated) fetchRecommendedJobs();
-  }, [isAuthenticated]);
-
-  const fetchRecommendedJobs = async () => {
-    setLoading(true);
+  const fetchRecommendedJobs = useCallback(async () => {
     try {
       const response = await api.get('/jobs/recommended');
       setJobs(Array.isArray(response.data?.jobs) ? response.data.jobs : []);
+      setError('');
     } catch (err) {
-      setError('Failed to load recommendations');
-      console.error(err);
+      setError(err.response?.data?.message || 'Unable to compute skill recommendations right now.');
     } finally {
-      setLoading(false);
+      setLoading();
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'jobSeeker') {
+      Promise.resolve().then(() => fetchRecommendedJobs());
+    }
+  }, [isAuthenticated, user?.role, fetchRecommendedJobs]);
 
   if (!isAuthenticated) {
     return (
-      <div style={styles.page}>
-        <div style={styles.container}>
-          <div style={styles.loginPrompt}>
-            <h1 style={styles.title}>AI Recommendations</h1>
-            <p style={{ color: '#64748b', marginTop: '0.5rem' }}>
-              Please <Link to="/login" style={{ color: '#1e40af', textDecoration: 'none', fontWeight: 600 }}>sign in</Link> to view personalized skill matches.
-            </p>
-          </div>
-        </div>
-      </div>
+      <PermissionNotice
+        mode="auth"
+        title="Sign in to view AI matches"
+        description="ZoomIn ranks open roles against your technical skills once you sign into your candidate account."
+      />
+    );
+  }
+
+  if (user?.role !== 'jobSeeker') {
+    return (
+      <PermissionNotice
+        mode="role"
+        title="Candidate workspace"
+        description="AI skill recommendations are tailored for candidate accounts."
+      />
     );
   }
 
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
-        <div style={styles.header}>
-          <Link to="/" style={styles.backBtn}>← Return to Explorer</Link>
-          <span style={styles.preTitle}>INTELLIGENT MATCHING ENGINE</span>
-          <h1 style={styles.title}>AI-Recommended Positions</h1>
-          <p style={styles.subtitle}>Ranked by semantic vector similarity between your profile skills and job embeddings</p>
+    <div className="zi-page">
+      <div className="zi-container">
+        <div className="zi-page-header">
+          <div>
+            <h1 className="zi-page-title">AI skill matches</h1>
+            <p className="zi-page-subtitle">
+              Ranked by semantic similarity between your ZoomIn profile skills and open role requirements.
+            </p>
+          </div>
+          <Link to="/profile" className="zi-btn zi-btn-sm zi-btn-secondary">
+            Manage profile skills
+            <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
         </div>
 
+        <ErrorAlert message={error} onRetry={() => { setLoading(true); fetchRecommendedJobs(); }} />
+
         {loading ? (
-          <LoadingSpinner />
-        ) : error ? (
-          <div style={styles.errorBox}>{error}</div>
+          <JobGridSkeleton count={4} />
         ) : jobs.length === 0 ? (
-          <div style={styles.emptyState}>
-            <h3 style={styles.emptyTitle}>No Recommendations Computed Yet</h3>
-            <p style={styles.emptySub}>Add technical competencies to your profile to generate high-affinity matches.</p>
-            <Link
-              to="/profile"
-              onMouseEnter={() => setEmptyHovered(true)}
-              onMouseLeave={() => setEmptyHovered(false)}
-              style={{
-                ...styles.emptyBtn,
-                ...(emptyHovered ? styles.emptyBtnHover : {})
-              }}
-            >
-              Update Profile Skills
-            </Link>
-          </div>
+          <EmptyState
+            icon={Focus}
+            title="No skill matches computed yet"
+            description="Add technical skills to your profile or run Hugging Face bio extraction to generate ranked recommendations."
+            action={
+              <Link to="/profile" className="zi-btn zi-btn-primary">
+                Update profile skills
+              </Link>
+            }
+          />
         ) : (
           <>
-            <div style={styles.count}>Showing {jobs.length} roles ranked by AI alignment</div>
-            <div style={styles.grid}>
+            <p style={{ marginBottom: 'var(--space-4)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }} className="zi-tabular">
+              Showing {jobs.length} {jobs.length === 1 ? 'role' : 'roles'} ordered by AI alignment
+            </p>
+            <div className="zi-jobs-grid">
               {jobs.map((job, idx) => (
                 <JobCard key={job._id} job={job} index={idx} />
               ))}
@@ -88,111 +100,5 @@ function RecommendedJobsPage() {
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    padding: '2.5rem 1.5rem 5rem',
-    position: 'relative'
-  },
-  container: {
-    maxWidth: 1200,
-    margin: '0 auto',
-    position: 'relative',
-    zIndex: 1
-  },
-  header: {
-    marginBottom: '2rem'
-  },
-  backBtn: {
-    color: '#64748b',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    display: 'inline-block',
-    marginBottom: '0.75rem'
-  },
-  preTitle: {
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    color: '#1e40af',
-    letterSpacing: '0.08em',
-    marginBottom: '0.25rem',
-    display: 'block'
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: '2rem',
-    fontWeight: '800',
-    letterSpacing: '-0.02em',
-    margin: 0
-  },
-  subtitle: {
-    color: '#64748b',
-    fontSize: '0.9rem',
-    marginTop: '0.35rem',
-    margin: 0
-  },
-  count: {
-    color: '#64748b',
-    fontSize: '0.875rem',
-    marginBottom: '1.25rem',
-    fontWeight: '500'
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-    gap: '1.25rem'
-  },
-  emptyState: {
-    textAlign: 'center',
-    padding: '3.5rem 2rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12,
-    color: '#64748b'
-  },
-  emptyTitle: {
-    fontSize: '1.2rem',
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: '0.5rem'
-  },
-  emptySub: {
-    fontSize: '0.9rem',
-    color: '#64748b',
-    marginBottom: '1.5rem'
-  },
-  emptyBtn: {
-    display: 'inline-block',
-    background: '#1e40af',
-    color: '#ffffff',
-    padding: '10px 22px',
-    borderRadius: 6,
-    textDecoration: 'none',
-    fontWeight: '600',
-    fontSize: '0.875rem',
-    transition: 'all 0.15s ease'
-  },
-  emptyBtnHover: {
-    background: '#1d4ed8'
-  },
-  errorBox: {
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
-    borderRadius: 8,
-    padding: '1rem',
-    color: '#991b1b',
-    textAlign: 'center'
-  },
-  loginPrompt: {
-    textAlign: 'center',
-    padding: '3rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12
-  }
-};
 
 export default RecommendedJobsPage;

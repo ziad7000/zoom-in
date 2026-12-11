@@ -1,166 +1,125 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { CheckCircle2 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import ZoomInLogo from '../components/ZoomInLogo';
 import ErrorAlert from '../components/ErrorAlert';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { toast } from '../utils/toast';
 
 function ResetPasswordPage() {
   const { token } = useParams();
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [btnHovered, setBtnHovered] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password !== confirmPassword) return setError('Passwords do not match');
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
     setError('');
     setLoading(true);
     try {
       const res = await api.patch(`/auth/reset-password/${token}`, { password });
-      localStorage.setItem('token', res.data.token);
-      localStorage.setItem('user', JSON.stringify(res.data.user));
+      if (res.data?.token && res.data?.user) {
+        login(res.data.token, res.data.user);
+      }
       setSuccess(true);
-      setTimeout(() => navigate('/'), 2000);
+      toast.success('Password updated');
+      setTimeout(() => navigate('/'), 1800);
     } catch (err) {
-      setError(err.response?.data?.message || 'Password reset link is invalid or expired');
+      setError(err.response?.data?.message || 'This reset link is invalid or has expired.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <h1 style={styles.title}>{success ? 'Password Updated' : 'Set New Password'}</h1>
-        <p style={styles.subtitle}>{success ? 'Redirecting to your workspace...' : 'Enter your new secure password credentials'}</p>
-        <ErrorAlert message={error} />
-        {!success && (
-          <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={styles.label}>New Password</label>
-              <input
-                style={{
-                  ...styles.input,
-                  ...(focusedField === 'password' ? styles.inputFocused : {})
-                }}
-                type="password"
-                placeholder="Minimum 6 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onFocus={() => setFocusedField('password')}
-                onBlur={() => setFocusedField(null)}
-                required
-              />
-            </div>
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label style={styles.label}>Confirm New Password</label>
-              <input
-                style={{
-                  ...styles.input,
-                  ...(focusedField === 'confirm' ? styles.inputFocused : {})
-                }}
-                type="password"
-                placeholder="Re-enter password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                onFocus={() => setFocusedField('confirm')}
-                onBlur={() => setFocusedField(null)}
-                required
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              onMouseEnter={() => setBtnHovered(true)}
-              onMouseLeave={() => setBtnHovered(false)}
+    <div className="zi-auth-page">
+      <div className="zi-auth-card">
+        <div className="zi-auth-logo">
+          <Link to="/" aria-label="ZoomIn home">
+            <ZoomInLogo size="md" />
+          </Link>
+        </div>
+
+        {success ? (
+          <>
+            <div
               style={{
-                ...styles.btn,
-                ...(btnHovered && !loading ? styles.btnHover : {})
+                width: 44,
+                height: 44,
+                borderRadius: 'var(--radius-control)',
+                background: 'var(--accent-soft)',
+                color: 'var(--accent)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 'var(--space-4)'
               }}
+              aria-hidden="true"
             >
-              {loading ? 'Updating Credentials...' : 'Save New Password'}
-            </button>
-          </form>
+              <CheckCircle2 size={22} strokeWidth={1.75} />
+            </div>
+            <h1 className="zi-auth-title">Password updated</h1>
+            <p className="zi-auth-subtitle">Redirecting you to ZoomIn...</p>
+          </>
+        ) : (
+          <>
+            <h1 className="zi-auth-title">Set a new password</h1>
+            <p className="zi-auth-subtitle">Choose a strong password for your ZoomIn account.</p>
+
+            <ErrorAlert message={error} />
+
+            <form onSubmit={handleSubmit} className="zi-form-stack">
+              <div className="zi-field">
+                <label htmlFor="reset-password" className="zi-label">
+                  <span>New password</span>
+                  <span className="zi-label-hint">Min. 6 characters</span>
+                </label>
+                <input
+                  id="reset-password"
+                  className="zi-input"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Enter new password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={6}
+                  required
+                />
+              </div>
+
+              <div className="zi-field">
+                <label htmlFor="reset-confirm" className="zi-label">Confirm new password</label>
+                <input
+                  id="reset-confirm"
+                  className="zi-input"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Re-enter new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  minLength={6}
+                  required
+                />
+              </div>
+
+              <button type="submit" disabled={loading} className="zi-btn zi-btn-primary zi-btn-full">
+                {loading ? 'Updating password...' : 'Save new password'}
+              </button>
+            </form>
+          </>
         )}
       </div>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '2.5rem 1.5rem'
-  },
-  card: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12,
-    padding: '2.5rem',
-    width: '100%',
-    maxWidth: 420,
-    boxShadow: '0 4px 6px -1px rgba(15, 23, 42, 0.05)'
-  },
-  title: {
-    fontSize: '1.45rem',
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: '0.35rem',
-    letterSpacing: '-0.01em'
-  },
-  subtitle: {
-    color: '#64748b',
-    fontSize: '0.85rem',
-    marginBottom: '1.75rem'
-  },
-  label: {
-    display: 'block',
-    color: '#475569',
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    marginBottom: '6px',
-    textTransform: 'uppercase'
-  },
-  input: {
-    width: '100%',
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: 6,
-    padding: '11px 13px',
-    color: '#0f172a',
-    fontSize: '0.875rem',
-    outline: 'none',
-    boxSizing: 'border-box',
-    transition: 'all 0.15s ease'
-  },
-  inputFocused: {
-    borderColor: '#2563eb',
-    boxShadow: '0 0 0 3px rgba(37, 99, 235, 0.12)'
-  },
-  btn: {
-    width: '100%',
-    background: '#1e40af',
-    border: 'none',
-    borderRadius: 6,
-    padding: '11px',
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: '0.9rem',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease'
-  },
-  btnHover: {
-    background: '#1d4ed8'
-  }
-};
 
 export default ResetPasswordPage;

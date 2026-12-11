@@ -15,6 +15,7 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import './styles/tokens.css';
 import './index.css';
 import './styles/components.css';
+import './styles/pages.css';
 import './App.css';
 import App from './App.jsx';
 

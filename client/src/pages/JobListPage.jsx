@@ -1,72 +1,91 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import JobCard from '../components/JobCard';
-import LoadingSpinner from '../components/LoadingSpinner';
 import CustomDropdown from '../components/CustomDropdown';
+import ErrorAlert from '../components/ErrorAlert';
+import EmptyState from '../components/EmptyState';
+import { JobGridSkeleton } from '../components/Skeleton';
 import api from '../services/api';
+
+const CATEGORY_OPTIONS = [
+  { value: '', label: 'All domains' },
+  { value: 'Backend', label: 'Backend' },
+  { value: 'Frontend', label: 'Frontend' },
+  { value: 'AI/ML', label: 'AI/ML' },
+  { value: 'DevOps', label: 'DevOps' },
+  { value: 'Data Engineering', label: 'Data Engineering' },
+  { value: 'Other', label: 'Other' }
+];
+
+const TYPE_OPTIONS = [
+  { value: '', label: 'All types' },
+  { value: 'full-time', label: 'Full-time' },
+  { value: 'part-time', label: 'Part-time' },
+  { value: 'internship', label: 'Internship' }
+];
 
 function JobListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(parseInt(searchParams.get('page')) || 1);
-  const [searchHovered, setSearchHovered] = useState(false);
-  const [clearHovered, setClearHovered] = useState(false);
-  
+  const [page, setPage] = useState(parseInt(searchParams.get('page'), 10) || 1);
+
   const [filters, setFilters] = useState({
     keyword: searchParams.get('keyword') || '',
     location: searchParams.get('location') || '',
     type: searchParams.get('type') || '',
-    category: searchParams.get('category') || '',
+    category: searchParams.get('category') || ''
   });
 
   const [inputKeywords, setInputKeywords] = useState(searchParams.get('keyword') || '');
   const [inputLocation, setInputLocation] = useState(searchParams.get('location') || '');
 
-  useEffect(() => {
-    fetchJobs();
-  }, [page, filters]);
-
-  const fetchJobs = async () => {
-    setLoading(true);
+  const fetchJobs = useCallback(async () => {
     try {
       const params = new URLSearchParams();
-      if (filters.keyword && filters.keyword.trim()) params.append('keyword', filters.keyword.trim());
-      if (filters.location && filters.location.trim()) params.append('location', filters.location.trim());
-      if (filters.type && filters.type.trim()) params.append('type', filters.type.trim());
-      if (filters.category && filters.category.trim() && filters.category !== 'All') params.append('category', filters.category.trim());
+      if (filters.keyword.trim()) params.append('keyword', filters.keyword.trim());
+      if (filters.location.trim()) params.append('location', filters.location.trim());
+      if (filters.type.trim()) params.append('type', filters.type.trim());
+      if (filters.category.trim() && filters.category !== 'All') params.append('category', filters.category.trim());
       params.append('page', page);
       params.append('limit', 12);
-      
-      const response = await api.get(`/jobs?${params}`);
+
+      const response = await api.get(`/jobs?${params.toString()}`);
       const jobList = Array.isArray(response.data?.jobs) ? response.data.jobs : [];
       setJobs(jobList);
-      setTotal(response.data?.total || jobList.length);
-      
-      // Update URL
+      setTotal(response.data?.total ?? jobList.length);
+      setError('');
+
       const cleanParams = {};
       if (filters.keyword) cleanParams.keyword = filters.keyword;
       if (filters.location) cleanParams.location = filters.location;
       if (filters.type) cleanParams.type = filters.type;
       if (filters.category && filters.category !== 'All') cleanParams.category = filters.category;
-      if (page > 1) cleanParams.page = page;
-      setSearchParams(cleanParams);
-    } catch (error) {
-      console.error('Failed to fetch jobs:', error);
+      if (page > 1) cleanParams.page = String(page);
+      setSearchParams(cleanParams, { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to fetch open roles.');
+      setJobs([]);
     } finally {
-      setLoading(false);
+      setLoading();
     }
-  };
+  }, [filters, page, setSearchParams]);
+
+  useEffect(() => {
+    Promise.resolve().then(() => fetchJobs());
+  }, [fetchJobs]);
 
   const handleDropdownChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    setFilters((prev) => ({ ...prev, [key]: value }));
     setPage(1);
   };
 
   const handleSearch = (e) => {
     e.preventDefault();
-    setFilters(prev => ({
+    setFilters((prev) => ({
       ...prev,
       keyword: inputKeywords,
       location: inputLocation
@@ -81,25 +100,35 @@ function JobListPage() {
     setPage(1);
   };
 
-  const totalPages = Math.ceil(total / 12);
+  const hasFilters = Boolean(filters.keyword || filters.location || filters.type || filters.category);
+  const totalPages = Math.max(1, Math.ceil(total / 12));
 
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
-        <div style={styles.header}>
+    <div className="zi-page">
+      <div className="zi-container">
+        <div className="zi-page-header">
           <div>
-            <div style={styles.preTitle}>CAREER DIRECTORY</div>
-            <h1 style={styles.title}>Explore Verified Positions</h1>
-            <p style={styles.subtitle}>Direct employer listings with verified salary bands and active capacity tracking</p>
+            <h1 className="zi-page-title">Open positions</h1>
+            <p className="zi-page-subtitle zi-tabular">
+              {loading
+                ? 'Loading open roles...'
+                : `${total} verified ${total === 1 ? 'opening' : 'openings'} with live slot capacity`}
+            </p>
           </div>
+          {hasFilters && (
+            <button type="button" className="zi-btn zi-btn-sm zi-btn-secondary" onClick={handleResetFilters}>
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+              Reset filters
+            </button>
+          )}
         </div>
-        
-        {/* Filters Toolbar */}
-        <form onSubmit={handleSearch} style={styles.filtersCard}>
-          <div style={styles.inputGroup}>
-            <span style={styles.inputLabel}>Keywords</span>
+
+        <form onSubmit={handleSearch} className="zi-toolbar" role="search" aria-label="Filter openings">
+          <div className="zi-field zi-toolbar-grow">
+            <label htmlFor="jobs-keyword" className="zi-label">Keyword or skill</label>
             <input
-              style={styles.filterInput}
+              id="jobs-keyword"
+              className="zi-input"
               type="text"
               placeholder="Title, skill, or company"
               value={inputKeywords}
@@ -107,319 +136,103 @@ function JobListPage() {
             />
           </div>
 
-          <div style={styles.inputGroup}>
-            <span style={styles.inputLabel}>Location</span>
+          <div className="zi-field zi-toolbar-grow">
+            <label htmlFor="jobs-location" className="zi-label">Location</label>
             <input
-              style={styles.filterInput}
+              id="jobs-location"
+              className="zi-input"
               type="text"
-              placeholder="City, State, or Remote"
+              placeholder="City or Remote"
               value={inputLocation}
               onChange={(e) => setInputLocation(e.target.value)}
             />
           </div>
 
-          <div style={styles.dropdownGroup}>
-            <span style={styles.inputLabel}>Category</span>
+          <div className="zi-toolbar-fixed">
             <CustomDropdown
-              options={[
-                { value: '', label: 'All Categories' },
-                { value: 'Backend', label: 'Backend' },
-                { value: 'Frontend', label: 'Frontend' },
-                { value: 'AI/ML', label: 'AI/ML' },
-                { value: 'DevOps', label: 'DevOps' },
-                { value: 'Data Engineering', label: 'Data Engineering' },
-                { value: 'Other', label: 'Other' },
-              ]}
+              id="jobs-category"
+              label="Domain"
+              options={CATEGORY_OPTIONS}
               value={filters.category}
               onChange={(e) => handleDropdownChange('category', e.target.value)}
-              placeholder="All Categories"
-              minWidth={170}
+              placeholder="All domains"
             />
           </div>
 
-          <div style={styles.dropdownGroup}>
-            <span style={styles.inputLabel}>Type</span>
+          <div className="zi-toolbar-fixed">
             <CustomDropdown
-              options={[
-                { value: '', label: 'All Types' },
-                { value: 'full-time', label: 'Full-time' },
-                { value: 'part-time', label: 'Part-time' },
-                { value: 'internship', label: 'Internship' },
-              ]}
+              id="jobs-type"
+              label="Employment"
+              options={TYPE_OPTIONS}
               value={filters.type}
               onChange={(e) => handleDropdownChange('type', e.target.value)}
-              placeholder="All Types"
-              minWidth={140}
+              placeholder="All types"
             />
           </div>
 
-          <button
-            type="submit"
-            onMouseEnter={() => setSearchHovered(true)}
-            onMouseLeave={() => setSearchHovered(false)}
-            style={{
-              ...styles.searchBtn,
-              ...(searchHovered ? styles.searchBtnHover : {})
-            }}
-          >
-            Apply Filters
+          <button type="submit" className="zi-btn zi-btn-primary">
+            <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+            Search
           </button>
         </form>
 
-        {/* Count & Status */}
-        <div style={styles.countRow}>
-          <span style={styles.countText}>
-            Showing <strong style={{ color: '#0f172a' }}>{jobs.length}</strong> of <strong style={{ color: '#0f172a' }}>{total}</strong> active positions
-          </span>
-          {(filters.keyword || filters.location || filters.category || filters.type) && (
-            <button
-              onClick={handleResetFilters}
-              style={styles.clearFiltersLink}
-            >
-              Reset Filters
-            </button>
-          )}
-        </div>
+        <ErrorAlert message={error} onRetry={() => { setLoading(true); fetchJobs(); }} />
 
-        {/* Job Grid */}
         {loading ? (
-          <LoadingSpinner />
+          <JobGridSkeleton count={6} />
         ) : jobs.length === 0 ? (
-          <div style={styles.emptyState}>
-            <h3 style={styles.emptyTitle}>No matching positions found</h3>
-            <p style={styles.emptySubtitle}>Try adjusting or resetting your search filters to see all available roles.</p>
-            <button
-              onClick={handleResetFilters}
-              onMouseEnter={() => setClearHovered(true)}
-              onMouseLeave={() => setClearHovered(false)}
-              style={{
-                ...styles.clearBtn,
-                ...(clearHovered ? styles.clearBtnHover : {})
-              }}
-            >
-              Reset Filters
-            </button>
-          </div>
+          <EmptyState
+            icon={Search}
+            title="No positions match these criteria"
+            description="Adjust your keywords, location, or domain filter to view all open roles."
+            action={
+              hasFilters && (
+                <button type="button" className="zi-btn zi-btn-primary" onClick={handleResetFilters}>
+                  Clear filters
+                </button>
+              )
+            }
+          />
         ) : (
-          <div style={styles.grid}>
-            {jobs.map((job, index) => (
-              <JobCard key={job._id} job={job} index={index} />
-            ))}
-          </div>
-        )}
+          <>
+            <div className="zi-jobs-grid">
+              {jobs.map((job, idx) => (
+                <JobCard key={job._id} job={job} index={idx} />
+              ))}
+            </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div style={styles.pagination}>
-            <button
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1}
-              style={{
-                ...styles.pageBtn,
-                ...(page === 1 ? styles.pageBtnDisabled : {})
-              }}
-            >
-              ← Previous
-            </button>
-            <span style={styles.pageInfo}>
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              style={{
-                ...styles.pageBtn,
-                ...(page === totalPages ? styles.pageBtnDisabled : {})
-              }}
-            >
-              Next →
-            </button>
-          </div>
+            {totalPages > 1 && (
+              <div className="zi-pagination">
+                <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }} className="zi-tabular">
+                  Page {page} of {totalPages}
+                </span>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    className="zi-btn zi-btn-sm zi-btn-secondary"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    <ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="zi-btn zi-btn-sm zi-btn-secondary"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                    <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    padding: '2.5rem 1.5rem 5rem',
-    position: 'relative'
-  },
-  container: {
-    maxWidth: 1200,
-    margin: '0 auto',
-    position: 'relative',
-    zIndex: 1
-  },
-  header: {
-    marginBottom: '2rem'
-  },
-  preTitle: {
-    fontSize: '0.75rem',
-    fontWeight: '700',
-    color: '#1e40af',
-    letterSpacing: '0.08em',
-    marginBottom: '0.35rem'
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: '2.25rem',
-    fontWeight: '800',
-    letterSpacing: '-0.02em',
-    margin: 0
-  },
-  subtitle: {
-    color: '#64748b',
-    fontSize: '0.95rem',
-    marginTop: '0.4rem',
-    margin: 0
-  },
-  filtersCard: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 10,
-    padding: '1.25rem',
-    display: 'flex',
-    gap: '1rem',
-    marginBottom: '1.5rem',
-    flexWrap: 'wrap',
-    alignItems: 'flex-end',
-    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
-  },
-  inputGroup: {
-    flex: '2 1 180px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px'
-  },
-  dropdownGroup: {
-    flex: '1 1 150px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px'
-  },
-  inputLabel: {
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    color: '#64748b',
-    letterSpacing: '0.04em'
-  },
-  filterInput: {
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: 6,
-    padding: '10px 12px',
-    color: '#0f172a',
-    fontSize: '0.875rem',
-    outline: 'none',
-    boxSizing: 'border-box',
-    width: '100%'
-  },
-  searchBtn: {
-    background: '#1e40af',
-    border: 'none',
-    borderRadius: 6,
-    padding: '10px 22px',
-    color: '#ffffff',
-    fontSize: '0.875rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-    height: '40px',
-    whiteSpace: 'nowrap',
-    transition: 'all 0.15s ease'
-  },
-  searchBtnHover: {
-    background: '#1d4ed8',
-    transform: 'translateY(-1px)'
-  },
-  countRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '1.25rem'
-  },
-  countText: {
-    color: '#64748b',
-    fontSize: '0.875rem'
-  },
-  clearFiltersLink: {
-    background: 'none',
-    border: 'none',
-    color: '#1e40af',
-    fontSize: '0.825rem',
-    fontWeight: '600',
-    cursor: 'pointer'
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-    gap: '1.25rem'
-  },
-  emptyState: {
-    textAlign: 'center',
-    padding: '3.5rem 2rem',
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 10,
-    color: '#64748b'
-  },
-  emptyTitle: {
-    fontSize: '1.2rem',
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: '0.5rem'
-  },
-  emptySubtitle: {
-    fontSize: '0.9rem',
-    color: '#64748b',
-    marginBottom: '1.5rem'
-  },
-  clearBtn: {
-    background: '#1e40af',
-    border: 'none',
-    borderRadius: 6,
-    padding: '10px 20px',
-    color: '#ffffff',
-    cursor: 'pointer',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    transition: 'all 0.15s ease'
-  },
-  clearBtnHover: {
-    background: '#1d4ed8'
-  },
-  pagination: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: '1rem',
-    marginTop: '2.5rem'
-  },
-  pageBtn: {
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: 6,
-    padding: '8px 16px',
-    color: '#0f172a',
-    fontSize: '0.85rem',
-    fontWeight: '500',
-    cursor: 'pointer'
-  },
-  pageBtnDisabled: {
-    background: '#f1f5f9',
-    color: '#94a3b8',
-    borderColor: '#e2e8f0',
-    cursor: 'not-allowed'
-  },
-  pageInfo: {
-    color: '#64748b',
-    fontSize: '0.85rem',
-    fontWeight: '500'
-  }
-};
 
 export default JobListPage;

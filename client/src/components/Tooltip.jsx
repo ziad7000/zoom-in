@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 // Shared warm-state tracker so subsequent tooltips open instantly (Emil's rule)
 let lastTooltipClosedAt = 0;

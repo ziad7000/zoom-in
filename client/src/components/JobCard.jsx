@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Briefcase, Focus } from 'lucide-react';
 import CategoryBadge from './CategoryBadge';

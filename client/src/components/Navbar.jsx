@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Menu,
@@ -24,10 +24,6 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
-
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [location.pathname]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -191,6 +187,7 @@ const Navbar = () => {
                 className="zi-drawer-link"
                 aria-current={isActive(item.to) ? 'page' : undefined}
                 tabIndex={drawerOpen ? 0 : -1}
+                onClick={() => setDrawerOpen(false)}
               >
                 <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
                 <span>{item.label}</span>
@@ -204,6 +201,7 @@ const Navbar = () => {
               className="zi-drawer-link"
               aria-current={isActive('/recruiter/jobs/create') ? 'page' : undefined}
               tabIndex={drawerOpen ? 0 : -1}
+              onClick={() => setDrawerOpen(false)}
             >
               <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
               <span>Post role</span>
@@ -216,6 +214,7 @@ const Navbar = () => {
               className="zi-drawer-link"
               aria-current={isActive('/profile') ? 'page' : undefined}
               tabIndex={drawerOpen ? 0 : -1}
+              onClick={() => setDrawerOpen(false)}
             >
               <UserIcon size={18} strokeWidth={1.75} aria-hidden="true" />
               <span>Profile</span>
@@ -240,6 +239,7 @@ const Navbar = () => {
                 to="/register"
                 className="zi-btn zi-btn-primary zi-btn-full"
                 tabIndex={drawerOpen ? 0 : -1}
+                onClick={() => setDrawerOpen(false)}
               >
                 Get started
               </Link>
@@ -247,6 +247,7 @@ const Navbar = () => {
                 to="/login"
                 className="zi-btn zi-btn-secondary zi-btn-full"
                 tabIndex={drawerOpen ? 0 : -1}
+                onClick={() => setDrawerOpen(false)}
               >
                 Sign in
               </Link>

@@ -1,15 +1,29 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorAlert from '../components/ErrorAlert';
 import CustomDropdown from '../components/CustomDropdown';
+import PermissionNotice from '../components/PermissionNotice';
+import { DetailSkeleton } from '../components/Skeleton';
+import { toast } from '../utils/toast';
+
+const TYPE_OPTIONS = [
+  { value: 'full-time', label: 'Full-time' },
+  { value: 'part-time', label: 'Part-time' },
+  { value: 'internship', label: 'Internship' }
+];
+
+const STATUS_OPTIONS = [
+  { value: 'open', label: 'Open (accepting applications)' },
+  { value: 'closed', label: 'Closed' }
+];
 
 function EditJobPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [formData, setFormData] = useState({
     title: '',
     company: '',
@@ -21,209 +35,201 @@ function EditJobPage() {
     totalSlots: 1,
     status: 'open'
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(isAuthenticated && user?.role === 'recruiter'));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [submitHovered, setSubmitHovered] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
 
   useEffect(() => {
-    fetchJob();
-  }, [id]);
+    if (!isAuthenticated || user?.role !== 'recruiter') return;
+    let active = true;
+    (async () => {
+      try {
+        const response = await api.get(`/jobs/${id}`);
+        if (!active) return;
+        const job = response.data.job;
+        setFormData({
+          title: job.title || '',
+          company: job.company || '',
+          description: job.description || '',
+          requirements: Array.isArray(job.requirements) ? job.requirements.join(', ') : '',
+          location: job.location || '',
+          type: job.type || 'full-time',
+          salary: job.salary || '',
+          totalSlots: job.totalSlots || 1,
+          status: job.status || 'open'
+        });
+      } catch (err) {
+        if (active) setError(err.response?.data?.message || 'Unable to load opening.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [id, isAuthenticated, user?.role]);
 
-  const fetchJob = async () => {
-    try {
-      const response = await api.get(`/jobs/${id}`);
-      const job = response.data.job;
-      setFormData({
-        title: job.title,
-        company: job.company,
-        description: job.description,
-        requirements: job.requirements?.join(', ') || '',
-        location: job.location,
-        type: job.type,
-        salary: job.salary || '',
-        totalSlots: job.totalSlots || 1,
-        status: job.status
-      });
-    } catch (err) {
-      setError('Failed to load job');
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (!isAuthenticated) {
+    return <PermissionNotice mode="auth" title="Sign in to edit this opening" />;
+  }
+
+  if (user?.role !== 'recruiter') {
+    return <PermissionNotice mode="role" title="Recruiter access required" />;
+  }
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-
-  const getInputStyle = (fieldName) => ({
-    ...styles.input,
-    ...(focusedField === fieldName ? styles.inputFocused : {})
-  });
-
-  const getTextareaStyle = (fieldName) => ({
-    ...styles.textarea,
-    ...(focusedField === fieldName ? styles.inputFocused : {})
-  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     setError('');
 
-    const requirementsArray = formData.requirements.split(',').map(r => r.trim()).filter(r => r);
+    const requirementsArray = formData.requirements
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
 
     try {
       await api.patch(`/jobs/${id}`, {
         ...formData,
         requirements: requirementsArray,
-        salary: formData.salary ? parseInt(formData.salary) : undefined
+        salary: formData.salary ? parseInt(formData.salary, 10) : undefined
       });
+      toast.success('Opening updated');
       navigate(`/jobs/${id}`);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update job');
+      setError(err.response?.data?.message || 'Unable to save opening changes.');
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <LoadingSpinner />;
+  if (loading) return <DetailSkeleton />;
 
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
-        <div style={styles.header}>
-          <Link to="/recruiter/dashboard" style={styles.backBtn}>← Back to Console</Link>
-          <h1 style={styles.title}>Edit Opening</h1>
-          <p style={styles.subtitle}>Update role parameters, description, and status</p>
+    <div className="zi-page">
+      <div className="zi-container-reading">
+        <Link to="/recruiter/dashboard" className="zi-back-link">
+          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+          Back to dashboard
+        </Link>
+
+        <div className="zi-page-header">
+          <div>
+            <h1 className="zi-page-title">Edit opening</h1>
+            <p className="zi-page-subtitle">Update position details, skills, or open status.</p>
+          </div>
         </div>
 
-        <div style={styles.card}>
+        <div className="zi-surface-padded">
           <ErrorAlert message={error} />
-          <form onSubmit={handleSubmit}>
-            <div style={styles.field}>
-              <label style={styles.label}>Job Title *</label>
+
+          <form onSubmit={handleSubmit} className="zi-form-stack">
+            <div className="zi-field">
+              <label htmlFor="edit-job-title" className="zi-label">Position title</label>
               <input
-                style={getInputStyle('title')}
+                id="edit-job-title"
+                className="zi-input"
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
-                onFocus={() => setFocusedField('title')}
-                onBlur={() => setFocusedField(null)}
                 required
               />
             </div>
 
-            <div style={styles.row}>
-              <div style={{ ...styles.field, flex: 1 }}>
-                <label style={styles.label}>Company *</label>
+            <div className="zi-form-grid">
+              <div className="zi-field">
+                <label htmlFor="edit-job-company" className="zi-label">Company</label>
                 <input
-                  style={getInputStyle('company')}
+                  id="edit-job-company"
+                  className="zi-input"
                   name="company"
                   value={formData.company}
                   onChange={handleChange}
-                  onFocus={() => setFocusedField('company')}
-                  onBlur={() => setFocusedField(null)}
                   required
                 />
               </div>
 
-              <div style={{ ...styles.field, flex: 1 }}>
-                <label style={styles.label}>Location *</label>
+              <div className="zi-field">
+                <label htmlFor="edit-job-location" className="zi-label">Location</label>
                 <input
-                  style={getInputStyle('location')}
+                  id="edit-job-location"
+                  className="zi-input"
                   name="location"
                   value={formData.location}
                   onChange={handleChange}
-                  onFocus={() => setFocusedField('location')}
-                  onBlur={() => setFocusedField(null)}
                   required
                 />
               </div>
             </div>
 
-            <div style={styles.row}>
-              <div style={{ ...styles.field, flex: 1 }}>
-                <label style={styles.label}>Employment Type *</label>
-                <CustomDropdown
-                  options={[
-                    { value: 'full-time', label: 'Full-time' },
-                    { value: 'part-time', label: 'Part-time' },
-                    { value: 'internship', label: 'Internship' }
-                  ]}
-                  value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                />
-              </div>
+            <div className="zi-form-grid">
+              <CustomDropdown
+                id="edit-job-type"
+                label="Employment type"
+                options={TYPE_OPTIONS}
+                value={formData.type}
+                onChange={(e) => setFormData((prev) => ({ ...prev, type: e.target.value }))}
+              />
 
-              <div style={{ ...styles.field, flex: 1 }}>
-                <label style={styles.label}>Salary ($ USD)</label>
+              <CustomDropdown
+                id="edit-job-status"
+                label="Listing status"
+                options={STATUS_OPTIONS}
+                value={formData.status}
+                onChange={(e) => setFormData((prev) => ({ ...prev, status: e.target.value }))}
+              />
+            </div>
+
+            <div className="zi-form-grid">
+              <div className="zi-field">
+                <label htmlFor="edit-job-salary" className="zi-label">Annual salary (USD)</label>
                 <input
-                  style={getInputStyle('salary')}
+                  id="edit-job-salary"
+                  className="zi-input zi-tabular"
                   type="number"
+                  min="0"
                   name="salary"
                   value={formData.salary}
                   onChange={handleChange}
-                  onFocus={() => setFocusedField('salary')}
-                  onBlur={() => setFocusedField(null)}
                 />
               </div>
 
-              <div style={{ ...styles.field, flex: 1 }}>
-                <label style={styles.label}>Status *</label>
-                <CustomDropdown
-                  options={[
-                    { value: 'open', label: 'Active (Open)' },
-                    { value: 'closed', label: 'Archived (Closed)' }
-                  ]}
-                  value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+              <div className="zi-field">
+                <label htmlFor="edit-job-reqs" className="zi-label">
+                  <span>Required skills</span>
+                  <span className="zi-label-hint">Comma-separated</span>
+                </label>
+                <input
+                  id="edit-job-reqs"
+                  className="zi-input"
+                  name="requirements"
+                  value={formData.requirements}
+                  onChange={handleChange}
                 />
               </div>
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Job Description *</label>
+            <div className="zi-field">
+              <label htmlFor="edit-job-desc" className="zi-label">Role description</label>
               <textarea
-                style={getTextareaStyle('description')}
-                name="description"
+                id="edit-job-desc"
+                className="zi-textarea"
                 rows={6}
+                name="description"
                 value={formData.description}
                 onChange={handleChange}
-                onFocus={() => setFocusedField('description')}
-                onBlur={() => setFocusedField(null)}
                 required
               />
             </div>
 
-            <div style={styles.field}>
-              <label style={styles.label}>Requirements (Comma-separated) *</label>
-              <input
-                style={getInputStyle('requirements')}
-                name="requirements"
-                value={formData.requirements}
-                onChange={handleChange}
-                onFocus={() => setFocusedField('requirements')}
-                onBlur={() => setFocusedField(null)}
-                required
-              />
-            </div>
-
-            <div style={styles.buttons}>
-              <button
-                type="submit"
-                disabled={saving}
-                onMouseEnter={() => setSubmitHovered(true)}
-                onMouseLeave={() => setSubmitHovered(false)}
-                style={{
-                  ...styles.submitBtn,
-                  ...(submitHovered && !saving ? styles.submitBtnHover : {})
-                }}
-              >
-                {saving ? 'Updating...' : 'Save Changes'}
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', paddingTop: 'var(--space-2)' }}>
+              <button type="submit" disabled={saving} className="zi-btn zi-btn-primary">
+                {saving ? 'Saving...' : 'Save changes'}
               </button>
-              <Link to="/recruiter/dashboard" style={styles.cancelBtn}>Cancel</Link>
+              <Link to="/recruiter/dashboard" className="zi-btn zi-btn-secondary">
+                Cancel
+              </Link>
             </div>
           </form>
         </div>
@@ -231,127 +237,5 @@ function EditJobPage() {
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: '100vh',
-    background: '#f8fafc',
-    padding: '2.5rem 1.5rem 5rem',
-    position: 'relative'
-  },
-  container: {
-    maxWidth: 820,
-    margin: '0 auto',
-    position: 'relative',
-    zIndex: 1
-  },
-  header: {
-    marginBottom: '1.75rem'
-  },
-  backBtn: {
-    color: '#64748b',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontWeight: '600',
-    display: 'inline-block',
-    marginBottom: '0.75rem'
-  },
-  title: {
-    color: '#0f172a',
-    fontSize: '1.85rem',
-    fontWeight: '800',
-    letterSpacing: '-0.02em',
-    margin: 0
-  },
-  subtitle: {
-    color: '#64748b',
-    fontSize: '0.9rem',
-    marginTop: '0.35rem',
-    margin: 0
-  },
-  card: {
-    background: '#ffffff',
-    border: '1px solid #e2e8f0',
-    borderRadius: 12,
-    padding: '2rem',
-    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
-  },
-  field: {
-    marginBottom: '1.25rem'
-  },
-  row: {
-    display: 'flex',
-    gap: '1rem',
-    flexWrap: 'wrap'
-  },
-  label: {
-    display: 'block',
-    color: '#475569',
-    fontSize: '0.725rem',
-    fontWeight: '700',
-    marginBottom: '6px',
-    textTransform: 'uppercase'
-  },
-  input: {
-    width: '100%',
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: 6,
-    padding: '11px 13px',
-    color: '#0f172a',
-    fontSize: '0.875rem',
-    outline: 'none',
-    boxSizing: 'border-box',
-    transition: 'all 0.15s ease'
-  },
-  textarea: {
-    width: '100%',
-    background: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: 6,
-    padding: '11px 13px',
-    color: '#0f172a',
-    fontSize: '0.875rem',
-    fontFamily: 'inherit',
-    outline: 'none',
-    boxSizing: 'border-box',
-    lineHeight: '1.5',
-    transition: 'all 0.15s ease'
-  },
-  inputFocused: {
-    borderColor: '#2563eb',
-    boxShadow: '0 0 0 3px rgba(37, 99, 235, 0.12)'
-  },
-  buttons: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.75rem',
-    marginTop: '1.75rem'
-  },
-  submitBtn: {
-    background: '#1e40af',
-    color: '#ffffff',
-    border: 'none',
-    borderRadius: 6,
-    padding: '11px 24px',
-    fontSize: '0.875rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease'
-  },
-  submitBtnHover: {
-    background: '#1d4ed8'
-  },
-  cancelBtn: {
-    background: 'transparent',
-    border: '1px solid #cbd5e1',
-    color: '#475569',
-    borderRadius: 6,
-    padding: '10px 20px',
-    fontSize: '0.875rem',
-    fontWeight: '600',
-    textDecoration: 'none'
-  }
-};
 
 export default EditJobPage;

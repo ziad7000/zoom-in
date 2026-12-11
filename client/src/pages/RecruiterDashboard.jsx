@@ -1,357 +1,238 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Plus,
+  Clock,
+  MapPin,
+  Briefcase,
+  Users,
+  Layers,
+  Edit3,
+  ArrowRight
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import LoadingSpinner from '../components/LoadingSpinner';
 import CategoryBadge from '../components/CategoryBadge';
+import ErrorAlert from '../components/ErrorAlert';
+import EmptyState from '../components/EmptyState';
+import PermissionNotice from '../components/PermissionNotice';
+import { JobGridSkeleton } from '../components/Skeleton';
 
 function RecruiterDashboard() {
-    const { user } = useAuth();
-    const [jobs, setJobs] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [applicantCounts, setApplicantCounts] = useState({});
-    const [createHovered, setCreateHovered] = useState(false);
-    const [emptyHovered, setEmptyHovered] = useState(false);
+  const { user, isAuthenticated } = useAuth();
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(Boolean(isAuthenticated && user?.role === 'recruiter' && user?.status !== 'pending'));
+  const [error, setError] = useState('');
+  const [applicantCounts, setApplicantCounts] = useState({});
 
-    useEffect(() => {
-        fetchMyJobs();
-    }, []);
+  const fetchMyJobs = useCallback(async () => {
+    try {
+      const response = await api.get('/jobs/my-jobs');
+      const list = Array.isArray(response.data?.jobs) ? response.data.jobs : [];
+      setJobs(list);
+      setError('');
 
-    const fetchMyJobs = async () => {
-        setLoading(true);
-        try {
-            const response = await api.get('/jobs/my-jobs');
-            setJobs(response.data.jobs);
-            const counts = {};
-            for (const job of response.data.jobs) {
-                try {
-                    const appsRes = await api.get(`/jobs/${job._id}/applicants`);
-                    counts[job._id] = appsRes.data.applications.length;
-                } catch (err) {
-                    counts[job._id] = 0;
-                }
-            }
-            setApplicantCounts(counts);
-        } catch (err) {
-            console.error('Failed to fetch jobs:', err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    if (user?.status === 'pending') {
-        return (
-            <div style={styles.page}>
-                <div style={styles.container}>
-                    <div style={styles.pendingBanner}>
-                        <div style={styles.pendingBadge}>⏳ VERIFICATION IN PROGRESS</div>
-                        <h1 style={styles.pendingTitle}>Recruiter Account Pending Review</h1>
-                        <p style={styles.pendingSub}>
-                            Your employer credentials are currently under administrative review.
-                            You will be empowered to publish vacancies once approved.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        );
+      const counts = {};
+      await Promise.all(
+        list.map(async (job) => {
+          try {
+            const appsRes = await api.get(`/jobs/${job._id}/applicants`);
+            counts[job._id] = Array.isArray(appsRes.data?.applications)
+              ? appsRes.data.applications.length
+              : 0;
+          } catch {
+            counts[job._id] = 0;
+          }
+        })
+      );
+      setApplicantCounts(counts);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load your published openings.');
+    } finally {
+      setLoading();
     }
+  }, []);
 
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'recruiter' && user?.status !== 'pending') {
+      Promise.resolve().then(() => fetchMyJobs());
+    }
+  }, [isAuthenticated, user?.role, user?.status, fetchMyJobs]);
+
+  if (!isAuthenticated) {
     return (
-        <div style={styles.page}>
-            <div style={styles.container}>
-                <div style={styles.header}>
-                    <div>
-                        <span style={styles.preTitle}>HIRING MANAGEMENT</span>
-                        <h1 style={styles.title}>Employer Console</h1>
-                        <p style={styles.subtitle}>Manage your posted engineering vacancies, capacity allocation, and candidate pipelines</p>
-                    </div>
-                    <Link
-                        to="/recruiter/jobs/create"
-                        onMouseEnter={() => setCreateHovered(true)}
-                        onMouseLeave={() => setCreateHovered(false)}
-                        style={{
-                            ...styles.createBtn,
-                            ...(createHovered ? styles.createBtnHover : {})
-                        }}
-                    >
-                        + Create Opening
-                    </Link>
-                </div>
-
-                {loading ? (
-                    <LoadingSpinner />
-                ) : jobs.length === 0 ? (
-                    <div style={styles.emptyState}>
-                        <h3 style={styles.emptyTitle}>No Positions Published</h3>
-                        <p style={styles.emptySub}>Post your team's open technical vacancies to begin receiving AI-ranked candidate submissions.</p>
-                        <Link
-                            to="/recruiter/jobs/create"
-                            onMouseEnter={() => setEmptyHovered(true)}
-                            onMouseLeave={() => setEmptyHovered(false)}
-                            style={{
-                                ...styles.emptyBtn,
-                                ...(emptyHovered ? styles.emptyBtnHover : {})
-                            }}
-                        >
-                            Publish Opening
-                        </Link>
-                    </div>
-                ) : (
-                    <div style={styles.jobsList}>
-                        {jobs.map((job, idx) => (
-                            <div
-                                key={job._id}
-                                style={{
-                                    ...styles.jobCard,
-                                    animation: 'slideUp 0.35s ease both',
-                                    animationDelay: `${Math.min(idx * 0.04, 0.3)}s`
-                                }}
-                            >
-                                <div style={styles.jobHeader}>
-                                    <div>
-                                        <h3 style={styles.jobTitle}>{job.title}</h3>
-                                        <p style={styles.jobCompany}>{job.company}</p>
-                                    </div>
-                                    <div style={styles.badgeRow}>
-                                        <CategoryBadge category={job.category} />
-                                        <span style={job.status === 'open' ? styles.statusOpen : styles.statusClosed}>
-                                            {job.status === 'open' ? 'Active' : 'Closed'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div style={styles.jobMeta}>
-                                    <span style={styles.metaItem}>📍 {job.location}</span>
-                                    <span style={styles.metaDivider}>•</span>
-                                    <span style={styles.metaItem}>💼 {job.type}</span>
-                                    <span style={styles.metaDivider}>•</span>
-                                    <span style={styles.metaItem}>📊 <strong>{applicantCounts[job._id] || 0}</strong> applicants</span>
-                                    <span style={styles.metaDivider}>•</span>
-                                    <span style={styles.metaItem}>⚡ {job.remainingSlots ?? job.totalSlots} slots remaining</span>
-                                </div>
-                                <div style={styles.jobActions}>
-                                    <Link to={`/recruiter/jobs/${job._id}/edit`} style={styles.editLink}>Edit Listing</Link>
-                                    <Link to={`/recruiter/jobs/${job._id}/applicants`} style={styles.applicantsLink}>
-                                        Review Applicants ({applicantCounts[job._id] || 0}) →
-                                    </Link>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </div>
+      <PermissionNotice
+        mode="auth"
+        title="Sign in to access Recruiter Console"
+        description="Publish openings, monitor slot capacity, and review applicants on ZoomIn."
+      />
     );
-}
+  }
 
-const styles = {
-    page: {
-        minHeight: '100vh',
-        background: '#f8fafc',
-        padding: '2.5rem 1.5rem 5rem',
-        position: 'relative'
-    },
-    container: {
-        maxWidth: 1000,
-        margin: '0 auto',
-        position: 'relative',
-        zIndex: 1
-    },
-    header: {
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'flex-end',
-        marginBottom: '2rem',
-        flexWrap: 'wrap',
-        gap: '1rem'
-    },
-    preTitle: {
-        fontSize: '0.725rem',
-        fontWeight: '700',
-        color: '#1e40af',
-        letterSpacing: '0.08em',
-        marginBottom: '0.25rem',
-        display: 'block'
-    },
-    title: {
-        color: '#0f172a',
-        fontSize: '2rem',
-        fontWeight: '800',
-        letterSpacing: '-0.02em',
-        margin: 0
-    },
-    subtitle: {
-        color: '#64748b',
-        fontSize: '0.9rem',
-        marginTop: '0.35rem',
-        margin: 0
-    },
-    createBtn: {
-        background: '#1e40af',
-        color: '#ffffff',
-        padding: '10px 20px',
-        borderRadius: 6,
-        textDecoration: 'none',
-        fontWeight: '600',
-        fontSize: '0.875rem',
-        transition: 'all 0.15s ease'
-    },
-    createBtnHover: {
-        background: '#1d4ed8'
-    },
-    jobsList: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem'
-    },
-    jobCard: {
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 10,
-        padding: '1.5rem',
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
-        transition: 'all 0.15s ease'
-    },
-    jobHeader: {
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        marginBottom: '0.75rem',
-        flexWrap: 'wrap',
-        gap: '0.5rem'
-    },
-    jobTitle: {
-        color: '#0f172a',
-        fontSize: '1.15rem',
-        fontWeight: '700',
-        margin: '0 0 0.25rem 0'
-    },
-    jobCompany: {
-        color: '#475569',
-        fontSize: '0.875rem',
-        margin: 0
-    },
-    badgeRow: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.5rem'
-    },
-    statusOpen: {
-        background: '#ecfdf5',
-        border: '1px solid #a7f3d0',
-        color: '#065f46',
-        padding: '2px 8px',
-        borderRadius: 4,
-        fontSize: '0.75rem',
-        fontWeight: '600'
-    },
-    statusClosed: {
-        background: '#fef2f2',
-        border: '1px solid #fecaca',
-        color: '#991b1b',
-        padding: '2px 8px',
-        borderRadius: 4,
-        fontSize: '0.75rem',
-        fontWeight: '600'
-    },
-    jobMeta: {
-        display: 'flex',
-        gap: '0.65rem',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        marginBottom: '1rem',
-        color: '#64748b',
-        fontSize: '0.825rem'
-    },
-    metaItem: {
-        color: '#64748b'
-    },
-    metaDivider: {
-        color: '#cbd5e1'
-    },
-    jobActions: {
-        display: 'flex',
-        gap: '1.25rem',
-        paddingTop: '0.85rem',
-        borderTop: '1px solid #f1f5f9',
-        alignItems: 'center'
-    },
-    editLink: {
-        color: '#64748b',
-        textDecoration: 'none',
-        fontSize: '0.85rem',
-        fontWeight: '600'
-    },
-    applicantsLink: {
-        color: '#1e40af',
-        textDecoration: 'none',
-        fontSize: '0.85rem',
-        fontWeight: '700'
-    },
-    emptyState: {
-        textAlign: 'center',
-        padding: '3.5rem 2rem',
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 12,
-        color: '#64748b'
-    },
-    emptyTitle: {
-        fontSize: '1.2rem',
-        fontWeight: '700',
-        color: '#0f172a',
-        marginBottom: '0.5rem'
-    },
-    emptySub: {
-        fontSize: '0.9rem',
-        color: '#64748b',
-        marginBottom: '1.5rem'
-    },
-    emptyBtn: {
-        display: 'inline-block',
-        background: '#1e40af',
-        color: '#ffffff',
-        padding: '10px 22px',
-        borderRadius: 6,
-        textDecoration: 'none',
-        fontWeight: '600',
-        fontSize: '0.875rem',
-        transition: 'all 0.15s ease'
-    },
-    emptyBtnHover: {
-        background: '#1d4ed8'
-    },
-    pendingBanner: {
-        textAlign: 'center',
-        padding: '3.5rem 2rem',
-        background: '#ffffff',
-        border: '1px solid #e2e8f0',
-        borderRadius: 12,
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
-    },
-    pendingBadge: {
-        display: 'inline-block',
-        background: '#eff6ff',
-        border: '1px solid #bfdbfe',
-        color: '#1d4ed8',
-        padding: '0.35rem 0.85rem',
-        borderRadius: '6px',
-        fontSize: '0.75rem',
-        fontWeight: '700',
-        marginBottom: '1rem'
-    },
-    pendingTitle: {
-        color: '#0f172a',
-        fontSize: '1.75rem',
-        fontWeight: '800',
-        marginBottom: '0.5rem'
-    },
-    pendingSub: {
-        color: '#64748b',
-        fontSize: '0.95rem',
-        maxWidth: '520px',
-        margin: '0 auto',
-        lineHeight: '1.6'
-    }
-};
+  if (user?.role !== 'recruiter') {
+    return (
+      <PermissionNotice
+        mode="role"
+        title="Recruiter workspace"
+        description="This dashboard is restricted to verified recruiter accounts."
+      />
+    );
+  }
+
+  if (user?.status === 'pending') {
+    return (
+      <div className="zi-page">
+        <div className="zi-container-reading">
+          <div className="zi-surface-padded">
+            <span className="zi-pill zi-pill-warn" style={{ marginBottom: 'var(--space-4)' }}>
+              <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
+              Verification in progress
+            </span>
+            <h1 className="zi-page-title" style={{ fontSize: 'var(--text-2xl)' }}>
+              Recruiter account pending approval
+            </h1>
+            <p style={{ marginTop: 'var(--space-3)', color: 'var(--text-secondary)' }}>
+              An administrator is reviewing your recruiter credentials. Once approved, you will be able to publish openings and manage candidate pipelines.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const totalApplicants = Object.values(applicantCounts).reduce((sum, n) => sum + n, 0);
+  const openRolesCount = jobs.filter((j) => j.status === 'open').length;
+  const openSlotsTotal = jobs.reduce((sum, j) => sum + (j.remainingSlots ?? j.totalSlots ?? 0), 0);
+
+  return (
+    <div className="zi-page">
+      <div className="zi-container">
+        <div className="zi-page-header">
+          <div>
+            <h1 className="zi-page-title">Recruiter dashboard</h1>
+            <p className="zi-page-subtitle">
+              Manage published openings, remaining slot capacity, and incoming candidate applications.
+            </p>
+          </div>
+          <Link to="/recruiter/jobs/create" className="zi-btn zi-btn-primary">
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+            Post opening
+          </Link>
+        </div>
+
+        {!loading && jobs.length > 0 && (
+          <div className="zi-kpi-strip">
+            <div className="zi-kpi-cell">
+              <span className="zi-kpi-label">Published roles</span>
+              <span className="zi-kpi-value">{jobs.length}</span>
+            </div>
+            <div className="zi-kpi-cell">
+              <span className="zi-kpi-label">Active listings</span>
+              <span className="zi-kpi-value zi-kpi-value-accent">{openRolesCount}</span>
+            </div>
+            <div className="zi-kpi-cell">
+              <span className="zi-kpi-label">Open slots remaining</span>
+              <span className="zi-kpi-value">{openSlotsTotal}</span>
+            </div>
+            <div className="zi-kpi-cell">
+              <span className="zi-kpi-label">Total applicants</span>
+              <span className="zi-kpi-value">{totalApplicants}</span>
+            </div>
+          </div>
+        )}
+
+        <ErrorAlert message={error} onRetry={() => { setLoading(true); fetchMyJobs(); }} />
+
+        {loading ? (
+          <JobGridSkeleton count={3} />
+        ) : jobs.length === 0 ? (
+          <EmptyState
+            icon={Briefcase}
+            title="No openings published yet"
+            description="Create your first engineering opening to start receiving applications on ZoomIn."
+            action={
+              <Link to="/recruiter/jobs/create" className="zi-btn zi-btn-primary">
+                <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                Post opening
+              </Link>
+            }
+          />
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            {jobs.map((job, idx) => {
+              const applicants = applicantCounts[job._id] || 0;
+              const remaining = job.remainingSlots ?? job.totalSlots;
+              return (
+                <article
+                  key={job._id}
+                  className="zi-surface-padded zi-stagger-item"
+                  style={{ '--stagger-i': idx }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
+                    <div>
+                      <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>{job.title}</h2>
+                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginTop: 2 }}>
+                        {job.company}
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <CategoryBadge category={job.category} />
+                      <span className={`zi-pill ${job.status === 'open' ? 'zi-pill-open' : 'zi-pill-danger'}`}>
+                        <span className="zi-pill-dot" aria-hidden="true" />
+                        {job.status === 'open' ? 'Open' : 'Closed'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="zi-job-card-meta" style={{ marginTop: 'var(--space-4)' }}>
+                    <span className="zi-meta-chip">
+                      <MapPin size={13} strokeWidth={1.75} aria-hidden="true" />
+                      {job.location}
+                    </span>
+                    <span className="zi-meta-chip">
+                      <Briefcase size={13} strokeWidth={1.75} aria-hidden="true" />
+                      {job.type}
+                    </span>
+                    <span className="zi-meta-chip zi-tabular">
+                      <Users size={13} strokeWidth={1.75} aria-hidden="true" />
+                      {applicants} {applicants === 1 ? 'applicant' : 'applicants'}
+                    </span>
+                    <span className="zi-meta-chip zi-tabular">
+                      <Layers size={13} strokeWidth={1.75} aria-hidden="true" />
+                      {remaining} / {job.totalSlots} slots open
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 'var(--space-4)',
+                      paddingTop: 'var(--space-4)',
+                      borderTop: '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      gap: '0.6rem',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <Link to={`/recruiter/jobs/${job._id}/applicants`} className="zi-btn zi-btn-sm zi-btn-primary">
+                      Review applicants ({applicants})
+                      <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                    </Link>
+                    <Link to={`/recruiter/jobs/${job._id}/edit`} className="zi-btn zi-btn-sm zi-btn-secondary">
+                      <Edit3 size={14} strokeWidth={1.75} aria-hidden="true" />
+                      Edit listing
+                    </Link>
+                    <Link to={`/jobs/${job._id}`} className="zi-btn zi-btn-sm zi-btn-ghost">
+                      View public page
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default RecruiterDashboard;

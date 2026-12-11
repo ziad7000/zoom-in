@@ -1,4 +1,3 @@
-import React from 'react';
 
 function CategoryBadge({ category, emphasis = false }) {
   const label = category || 'Other';
