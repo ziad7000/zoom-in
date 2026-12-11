@@ -159,12 +159,13 @@
   background: rgba(20, 22, 21, 0.38);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms var(--ease-out);
+  transition: opacity 160ms var(--ease-out);
 }
 
 .zi-drawer-backdrop[data-open="true"] {
   opacity: 1;
   pointer-events: auto;
+  transition: opacity 220ms var(--ease-out);
 }
 
 .zi-drawer-panel {
@@ -181,11 +182,12 @@
   flex-direction: column;
   padding: var(--space-4);
   transform: translateX(100%);
-  transition: transform var(--dur-drawer) var(--ease-drawer);
+  transition: transform 220ms var(--ease-drawer);
 }
 
 .zi-drawer-panel[data-open="true"] {
   transform: translateX(0);
+  transition: transform var(--dur-drawer) var(--ease-drawer);
 }
 
 .zi-drawer-head {
@@ -369,7 +371,7 @@
 }
 
 .zi-job-card:active {
-  transform: scale(0.99);
+  transform: scale(0.985);
 }
 
 .zi-job-card-top {
@@ -514,7 +516,7 @@
   background: var(--accent);
   border-radius: 3px;
   transform-origin: left center;
-  transition: transform 420ms var(--ease-out);
+  transition: transform 280ms var(--ease-out);
 }
 
 /* ---------- SaveJobButton (Interruptible CSS Transition) ---------- */
@@ -545,7 +547,7 @@
 }
 
 .zi-save-btn:active {
-  transform: scale(0.92);
+  transform: scale(0.96);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -790,7 +792,7 @@
 }
 
 .zi-modal-close:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 @media (hover: hover) and (pointer: fine) {

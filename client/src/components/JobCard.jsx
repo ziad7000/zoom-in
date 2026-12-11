@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Briefcase, Focus } from 'lucide-react';
 import CategoryBadge from './CategoryBadge';
@@ -14,6 +15,7 @@ function formatJobType(type) {
 
 function JobCard({ job, index = 0, onSaveToggle = null }) {
   const navigate = useNavigate();
+  const headerRef = useRef(null);
 
   const remaining = job.remainingSlots !== undefined ? job.remainingSlots : job.totalSlots;
   const isFilled = remaining === 0 || job.status === 'closed';
@@ -21,7 +23,7 @@ function JobCard({ job, index = 0, onSaveToggle = null }) {
     job.score !== undefined ? Math.min(100, Math.max(0, Math.round(job.score * 100))) : null;
 
   const openJob = () => {
-    navigateWithTransition(navigate, `/jobs/${job._id}`);
+    navigateWithTransition(navigate, `/jobs/${job._id}`, { sourceEl: headerRef.current });
   };
 
   const handleKeyDown = (e) => {
@@ -41,7 +43,7 @@ function JobCard({ job, index = 0, onSaveToggle = null }) {
       role="link"
       aria-label={`${job.title} at ${job.company}`}
     >
-      <div className="zi-job-card-top">
+      <div className="zi-job-card-top" ref={headerRef}>
         <div className="zi-job-card-company-wrap">
           <div className="zi-company-mark" aria-hidden="true">
             {job.company?.[0]?.toUpperCase() || 'Z'}
