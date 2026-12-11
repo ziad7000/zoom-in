@@ -1,0 +1,125 @@
+/* ==========================================================================
+   ZoomIn Design System Tokens
+   Direction: Warm Paper & Charcoal Ink + Locked Deep Pine Accent
+   Typography: IBM Plex Sans (Display) + Atkinson Hyperlegible Next (Body) + IBM Plex Mono (Data)
+   ========================================================================== */
+
+:root {
+  /* Surfaces (Warm Paper Neutral Family) */
+  --bg-canvas: #F7F7F5;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFEFEA;
+  --bg-hover: #F2F3EE;
+  --bg-inverse: #141615;
+
+  /* Borders */
+  --border-subtle: #E2E3DC;
+  --border-default: #D0D2C9;
+  --border-strong: #B8BBB0;
+
+  /* Ink (All verified >= 4.5:1 against their target surfaces) */
+  --text-primary: #141615;     /* ~17.2:1 on canvas, ~18.2:1 on white */
+  --text-secondary: #414844;   /* ~8.9:1 on canvas, ~9.4:1 on white */
+  --text-muted: #555D58;       /* ~6.2:1 on canvas, ~6.6:1 on white */
+  --text-inverse: #F7F7F5;
+
+  /* Locked Brand Accent (Deep Pine) */
+  --accent: #0E5A45;           /* ~7.6:1 on canvas, ~8.1:1 on white */
+  --accent-hover: #0A4635;     /* ~10.2:1 on white */
+  --accent-pressed: #08372A;
+  --accent-soft: #E7F3EE;
+  --accent-soft-hover: #D8ECE4;
+  --accent-border: #B3D7C8;
+  --accent-ink: #0A4635;       /* tinted dark ink for text on --accent-soft (~8.7:1) */
+
+  /* Semantic Statuses (Restrained, >= 4.5:1) */
+  --status-open-bg: #E7F3EE;
+  --status-open-border: #B3D7C8;
+  --status-open-ink: #0A4635;
+  --status-open-dot: #0E5A45;
+
+  --status-warn-bg: #FDF4E0;
+  --status-warn-border: #E8CF96;
+  --status-warn-ink: #7A4307;
+  --status-warn-dot: #B4650B;
+
+  --status-danger-bg: #FDECEF;
+  --status-danger-border: #F2BCC6;
+  --status-danger-ink: #991B36;
+  --status-danger-dot: #C22546;
+
+  --status-neutral-bg: #EFEFEA;
+  --status-neutral-border: #D5D7CE;
+  --status-neutral-ink: #414844;
+
+  /* Typography */
+  --font-display: 'IBM Plex Sans', 'Atkinson Hyperlegible Next', sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 0.75rem;      /* 12px hard minimum */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.25rem;      /* 20px */
+  --text-2xl: 1.5rem;      /* 24px */
+  --text-3xl: clamp(1.625rem, 2.6vw, 2.125rem);
+  --text-display: clamp(2.125rem, 4vw, 3.125rem);
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.68;
+
+  /* Spacing Scale (4px rhythm) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Layout */
+  --container-max: 1200px;
+  --container-reading: 820px;
+  --nav-height: 68px;
+
+  /* Radii (Soft Precision Rule) */
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-modal: 12px;
+
+  /* Shadows (Tinted from Charcoal Ink, Real Vertical Offset, Zero Colored Glows) */
+  --shadow-xs: 0 1px 2px rgba(20, 22, 21, 0.04);
+  --shadow-sm: 0 1px 3px rgba(20, 22, 21, 0.06), 0 1px 2px -1px rgba(20, 22, 21, 0.04);
+  --shadow-md: 0 6px 16px -4px rgba(20, 22, 21, 0.08), 0 2px 6px -2px rgba(20, 22, 21, 0.04);
+  --shadow-lg: 0 18px 36px -10px rgba(20, 22, 21, 0.12), 0 6px 14px -4px rgba(20, 22, 21, 0.05);
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
+
+  /* Z-index layers */
+  --z-sticky: 40;
+  --z-dropdown: 60;
+  --z-drawer: 80;
+  --z-modal: 100;
+  --z-toast: 120;
+  --z-tooltip: 140;
+
+  /* Motion (Emil Kowalski Custom Curves & Durations) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --dur-press: 140ms;
+  --dur-fast: 160ms;
+  --dur-ui: 200ms;
+  --dur-modal: 240ms;
+  --dur-drawer: 320ms;
+}
