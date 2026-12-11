@@ -88,8 +88,9 @@ if (fs.existsSync(openapiPath)) {
   }
 }
 
-// Health Check
+// Health Check (mounted at both /health and /api/v1/health)
 app.use('/health', healthRoutes);
+app.use('/api/v1/health', healthRoutes);
 
 // API v1 Routes
 app.use('/api/v1/auth', authLimiter, authRoutes);

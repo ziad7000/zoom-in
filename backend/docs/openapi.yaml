@@ -14,8 +14,6 @@ info:
     url: https://opensource.org/licenses/MIT
 
 servers:
-  - url: http://localhost:5000/api/v1
-    description: Local Development Server
   - url: https://zoom-in-byziad.vercel.app/api/v1
     description: Live Production Cloud Server (Vercel)
 
