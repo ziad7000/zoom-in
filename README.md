@@ -26,6 +26,25 @@ Built for high concurrency and cloud-native reliability, ZoomIn implements **ato
 
 ---
 
+## Screenshots
+
+| Home Page & Live Search | Job Discovery Directory |
+| --- | --- |
+| ![ZoomIn home page with hero, magnifying glass emblem, search console, and domain filter tabs](docs/screenshots/home.png) | ![ZoomIn job directory showing verified openings across Cairo, Berlin, and Amsterdam with live slot capacity](docs/screenshots/jobs.png) |
+
+| Role Detail & Atomic Slot View | Recruiter Dashboard |
+| --- | --- |
+| ![Role detail view showing overview, required skills, annual compensation, and live slot capacity](docs/screenshots/job-detail.png) | ![Authenticated recruiter dashboard with published roles summary strip and live slot management](docs/screenshots/recruiter-dashboard.png) |
+
+<details>
+<summary>Mobile responsive view (375px)</summary>
+
+![Mobile home layout at 375px width](docs/screenshots/mobile.png)
+
+</details>
+
+---
+
 ## System Architecture
 
 ```mermaid
